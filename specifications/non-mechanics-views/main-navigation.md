@@ -18,6 +18,10 @@ The Cars list is not a primary navigation destination. Car routes remain
 available from fleet and car detail workflows and their existing URLs and
 authorization behavior are unchanged.
 
+Mechanics also see a separate fleet workspace section below the account
+controls. It provides fleet switching among the fleets they belong to and a
+Create fleet action. Non-mechanics must not see this section or either action.
+
 ## Non-mechanics
 
 Users whose `ShopUser.is_mechanic` is false must not see an Inspections item in

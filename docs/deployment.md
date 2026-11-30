@@ -91,7 +91,9 @@ Production Compose runs a Redis cache shared by all Gunicorn workers and sets
 service, update that value in `docker-compose.prod.yml`. With `DEBUG=False`,
 Django refuses to start when `RATELIMIT_CACHE_URL` is missing; if Redis becomes
 unavailable, rate-limited requests fail closed rather than bypassing limits.
-Development and tests use a local-memory cache.
+The same Redis location backs the `dashboard` cache alias, which stores
+user-and-fleet-scoped dashboard data for 60 seconds. Development and tests use
+local-memory cache aliases instead.
 
 Staged uploads are subject to a per-user size quota. On PostgreSQL, each
 upload checks the user's unclaimed staged files and saves the new file in one

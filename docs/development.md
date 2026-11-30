@@ -108,6 +108,20 @@ poetry run pytest src/shop/tests/test_auth.py::TestClass::test_name    # single 
 - Email mocking: `@patch('shop.models.fleet.send_mail')` for invitations, `@patch('anymail.backends.base_requests.requests.Session', return_value=fake_session)` for the MailerSend/Anymail backend (see `src/shop/tests/test_email.py`).
 - `settings/test_settings.py` adds fast password hashing (MD5), a per-process temporary `MEDIA_ROOT`, and forces `django.core.mail.backends.locmem.EmailBackend` so no test reaches the MailerSend API.
 
+### Dashboard fleet context and caching
+
+- The dashboard is contextualized to the mechanic's selected fleet. The fleet
+  switcher and fleet creation action are shown in a separate sidebar section
+  only when `ShopUser.is_mechanic` is true; regular users cannot switch or
+  create fleets.
+- Fleet detail URLs select the accessible fleet in the session and redirect
+  to the dashboard. The dashboard then shows that fleet's cars, maintenance
+  queue, reports, and metrics.
+- Dashboard data is cached for 60 seconds using keys scoped by authenticated
+  user and selected fleet (`dashboard:v1:<user-id>:<fleet-id-or-all>`).
+  Production uses the shared Redis-backed `dashboard` cache alias; tests use
+  an isolated local-memory cache.
+
 ### End-to-end suite (`make test-e2e`)
 
 The e2e suite drives a real dev server with headless Firefox:
