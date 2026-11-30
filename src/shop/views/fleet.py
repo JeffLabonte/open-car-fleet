@@ -73,7 +73,6 @@ def index(request: HttpRequest) -> HttpResponse:
         .values_list("status", "total")
     }
     dashboard_metrics = {
-        "fleet_count": fleets.count(),
         "vehicle_count": user_cars.count(),
         "open_work_count": sum(
             total

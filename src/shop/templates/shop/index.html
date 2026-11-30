@@ -35,15 +35,6 @@
     </section>
 
     <section class="dashboard-metrics" aria-label="{% translate 'Fleet summary' %}" data-testid="dashboard-metrics">
-      <article class="metric-card metric-card--fleet">
-        <div class="metric-card__topline">
-          <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='fleet' %}</span>
-          <span class="metric-card__trend">{% translate 'Active' %}</span>
-        </div>
-        <span class="metric-card__label">{% translate 'Fleets' %}</span>
-        <strong class="metric-card__value">{{ dashboard_metrics.fleet_count }}</strong>
-        <span class="metric-card__hint">{% translate 'Shared workspaces' %}</span>
-      </article>
       <article class="metric-card metric-card--accent">
         <div class="metric-card__topline">
           <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='car' %}</span>
