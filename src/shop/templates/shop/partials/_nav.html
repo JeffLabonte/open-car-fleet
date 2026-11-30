@@ -7,13 +7,9 @@
     <span class="badge badge--pending">{% translate 'Beta' %}</span>
   </a>
   <nav class="app-sidebar__nav">
-    <a class="app-navlink" href="{% url 'shop-index' %}" data-testid="nav-fleets">
+    <a class="app-navlink" href="{% url 'shop-index' %}" data-testid="nav-dashboard">
       {% include 'shop/partials/_icon.html' with name='fleet' %}
-      <span>{% translate 'My Fleets' %}</span>
-    </a>
-    <a class="app-navlink" href="{% url 'shop-car-list' %}" data-testid="nav-cars">
-      {% include 'shop/partials/_icon.html' with name='car' %}
-      <span>{% translate 'Cars' %}</span>
+      <span>{% translate 'Dashboard' %}</span>
     </a>
     {% if request.user.is_mechanic %}
       <a class="app-navlink" href="{% url 'shop-inspection-list' %}" data-testid="nav-inspections" title="{% translate 'Inspections require mechanic mode (profile) and fleet edit permission.' %}">
@@ -23,7 +19,7 @@
     {% endif %}
     <a class="app-navlink" href="{% url 'shop-known-shop-list' %}" data-testid="nav-shops">
       {% include 'shop/partials/_icon.html' with name='shop' %}
-      <span>{% translate 'Known shops' %}</span>
+      <span>{% translate 'Other Shops' %}</span>
     </a>
   </nav>
   <div class="app-sidebar__footer">
@@ -59,13 +55,9 @@
 </header>
 
 <nav class="app-tabbar" aria-label="{% translate 'Main navigation' %}" data-testid="app-tabbar">
-  <a class="app-tab" href="{% url 'shop-index' %}">
+  <a class="app-tab" href="{% url 'shop-index' %}" data-testid="nav-dashboard-mobile">
     {% include 'shop/partials/_icon.html' with name='fleet' %}
-    <span>{% translate 'Fleets' %}</span>
-  </a>
-  <a class="app-tab" href="{% url 'shop-car-list' %}">
-    {% include 'shop/partials/_icon.html' with name='car' %}
-    <span>{% translate 'Cars' %}</span>
+    <span>{% translate 'Dashboard' %}</span>
   </a>
   {% if request.user.is_mechanic %}
     <a class="app-tab" href="{% url 'shop-inspection-list' %}" data-testid="nav-inspections-mobile" title="{% translate 'Inspections require mechanic mode (profile) and fleet edit permission.' %}">
@@ -73,9 +65,9 @@
       <span>{% translate 'Inspections' %}</span>
     </a>
   {% endif %}
-  <a class="app-tab" href="{% url 'shop-known-shop-list' %}">
+  <a class="app-tab" href="{% url 'shop-known-shop-list' %}" data-testid="nav-shops-mobile">
     {% include 'shop/partials/_icon.html' with name='shop' %}
-    <span>{% translate 'Shops' %}</span>
+    <span>{% translate 'Other Shops' %}</span>
   </a>
   <details class="app-tab app-tab--menu" data-menu>
     <summary class="app-tab app-tab__summary" data-testid="account-menu">

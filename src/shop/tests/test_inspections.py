@@ -984,3 +984,15 @@ class InspectionGlobalViewTests(ShopTestCase):
 
         response = self.client.get(reverse("shop-index"))
         self.assertNotContains(response, 'data-testid="nav-inspections"')
+
+    def test_primary_navigation_has_dashboard_and_other_shops(self):
+        response = self.client.get(reverse("shop-index"))
+
+        self.assertContains(response, 'data-testid="nav-dashboard"')
+        self.assertContains(response, 'data-testid="nav-dashboard-mobile"')
+        self.assertContains(response, 'data-testid="nav-shops"')
+        self.assertContains(response, 'data-testid="nav-shops-mobile"')
+        self.assertContains(response, "Other Shops")
+        self.assertNotContains(response, 'data-testid="nav-fleets"')
+        self.assertNotContains(response, 'data-testid="nav-fleets-mobile"')
+        self.assertNotContains(response, 'data-testid="nav-cars"')
