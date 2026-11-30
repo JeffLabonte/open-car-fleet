@@ -7,9 +7,7 @@
       <p class="page-subtitle">{% translate 'A clear view of your fleet health, work, and next actions.' %}</p>
     </div>
     <div class="page-actions">
-      {% if fleets %}
-        <a class="button is-primary" href="{% url 'shop-car-create' %}">{% translate 'Add car' %}</a>
-      {% else %}
+      {% if not fleets and request.user.is_mechanic %}
         <a class="button is-primary" href="{% url 'shop-fleet-create' %}">{% translate 'Create fleet' %}</a>
       {% endif %}
     </div>
@@ -19,7 +17,9 @@
     <section class="content-card dashboard-welcome" data-testid="dashboard-welcome">
       <h2 class="title is-4">{% translate 'Start with one fleet' %}</h2>
       <p>{% translate 'Create a fleet first. Then you can add vehicles, track maintenance, and invite your team.' %}</p>
-      <a class="button is-primary" href="{% url 'shop-fleet-create' %}">{% translate 'Create your first fleet' %}</a>
+      {% if request.user.is_mechanic %}
+        <a class="button is-primary" href="{% url 'shop-fleet-create' %}">{% translate 'Create your first fleet' %}</a>
+      {% endif %}
     </section>
   {% else %}
     <section class="dashboard-hero content-card">
@@ -68,26 +68,38 @@
       <article class="content-card dashboard-card dashboard-card--wide">
         <div class="section-head">
           <div>
-            <h2 class="title is-4">{% translate 'Your fleets' %}</h2>
-            <p class="has-text-grey">{% translate 'Choose a fleet to see its vehicles.' %}</p>
+            {% if selected_fleet %}
+              <span class="eyebrow">{% translate 'Current fleet' %}</span>
+              <h2 class="title is-4">{{ selected_fleet.name }}</h2>
+              <p class="has-text-grey">{% translate 'Vehicles in this fleet.' %}</p>
+            {% else %}
+              <h2 class="title is-4">{% translate 'Your cars' %}</h2>
+              <p class="has-text-grey">{% translate 'Vehicles across your fleets.' %}</p>
+            {% endif %}
           </div>
-          <a class="button is-light is-small" href="{% url 'shop-fleet-create' %}">{% translate 'New fleet' %}</a>
+          {% if request.user.is_mechanic and selected_fleet %}
+            <a class="button is-light is-small" href="{% url 'shop-car-create' selected_fleet.pk %}">{% translate 'New car' %}</a>
+          {% endif %}
         </div>
-        <div class="dashboard-fleet-list">
-          {% for fleet in fleets %}
-            <a class="dashboard-fleet" href="{% url 'shop-fleet-detail' fleet.pk %}">
-              <span class="dashboard-fleet__icon">{% include 'shop/partials/_icon.html' with name='fleet' %}</span>
-              <span class="dashboard-fleet__body">
-                <span class="dashboard-fleet__name">{{ fleet.name }}</span>
-                <span class="dashboard-fleet__meta">{{ fleet.cars.count }} {% translate 'cars' %}</span>
-              </span>
-              <span class="dashboard-fleet__capacity" aria-hidden="true">
-                <span style="--fleet-fill: {% if fleet.cars.count %}70%{% else %}15%{% endif %}"></span>
-              </span>
-              <span class="dashboard-fleet__arrow" aria-hidden="true">→</span>
-            </a>
-          {% endfor %}
-        </div>
+        {% if dashboard_cars %}
+          <div class="dashboard-list" data-testid="dashboard-cars">
+            {% for car in dashboard_cars %}
+              <a class="dashboard-list__item" href="{% url 'shop-car-detail' car.pk %}">
+                <span class="dashboard-list__marker dashboard-list__marker--accent"></span>
+                <span>
+                  <strong>{{ car.usual_name|default:car.make }}</strong>
+                  <span>{{ car.make }}{% if car.model %} · {{ car.model }}{% endif %}{% if car.year %} · {{ car.year }}{% endif %}</span>
+                </span>
+                <span class="dashboard-list__arrow" aria-hidden="true">→</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="has-text-grey">{% translate 'No cars in this fleet yet.' %}</p>
+          {% if selected_fleet %}
+            <a class="button is-light is-small" href="{% url 'shop-fleet-detail' selected_fleet.pk %}">{% translate 'Open fleet' %}</a>
+          {% endif %}
+        {% endif %}
       </article>
 
       <article class="content-card dashboard-card">
@@ -98,7 +110,6 @@
           </div>
         </div>
         <div class="dashboard-actions">
-          <a class="dashboard-action" href="{% url 'shop-car-create' %}"><strong>{% translate 'Add a car' %}</strong><span>{% translate 'Save a vehicle once, find it everywhere.' %}</span></a>
           {% if request.user.is_mechanic %}
             <a class="dashboard-action" href="{% url 'shop-inspection-new' %}"><strong>{% translate 'Start an inspection' %}</strong><span>{% translate 'Use the guided checklist.' %}</span></a>
           {% endif %}

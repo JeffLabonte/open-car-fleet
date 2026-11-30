@@ -1,0 +1,78 @@
+# Car UI/API Contract
+
+Status: active
+
+This specification describes the fleet-scoped car create/edit flow. Update this
+file whenever the route, submitted fields, derived values, authorization
+behavior, or persistence guarantees change.
+
+## Fleet context
+
+- Car creation is entered from a fleet context.
+- The create route is:
+  `GET|POST /fleets/{fleet_id}/cars/add/`
+- `{fleet_id}` is the only source of fleet context for creation. The session
+  and POST body must not select or override the fleet.
+- The server must confirm that the authenticated user can edit the fleet before
+  rendering or processing the form.
+- Car editing is entered from:
+  `GET|POST /cars/{car_id}/edit/`
+- An edit always remains in the car's existing fleet. Fleet reassignment is
+  unsupported.
+
+## Form contract
+
+The create and edit forms may submit:
+
+- `usual_name` (optional)
+- `make`
+- `model`
+- `colour`
+- `year`
+- `vin`
+- `license_plate`
+- `mileage`
+
+The forms must not render or accept `fleet` as an editable field. Extra
+submitted `fleet` data cannot change the persisted fleet.
+
+## Default usual name
+
+If `usual_name` is blank or whitespace when a car is saved, persist:
+
+```text
+{model} {year} {license_plate}
+```
+
+Missing components are omitted and the remaining components are joined with
+single spaces. An explicitly supplied non-blank usual name is preserved.
+
+Examples:
+
+| Model | Year | License plate | Persisted usual name |
+| --- | --- | --- | --- |
+| Civic | 2024 | ABC123 | Civic 2024 ABC123 |
+| Civic | 2024 | *(blank)* | Civic 2024 |
+| Civic | *(blank)* | ABC123 | Civic ABC123 |
+
+## Immutability and failure behavior
+
+- Application save paths reject an attempted change to `fleet_id`.
+- The database rejects direct SQL and queryset updates that change `fleet_id`.
+- A failed fleet change must not persist a partial car update.
+- Fleet membership and edit permissions are checked before create/update.
+
+## Response behavior
+
+- Successful create redirects to the new car detail page.
+- Successful edit redirects to the edited car detail page.
+- Missing or inaccessible fleet context is rejected using the application’s
+  standard not-found/permission behavior.
+
+## Synchronization convention
+
+Treat this document as the reviewable contract for the car flow. When changing
+the implementation, update this file in the same change and add or revise a
+focused regression test. When changing this file first, use its route,
+field, authorization, default-name, and immutability sections to drive the
+implementation and tests.

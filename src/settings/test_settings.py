@@ -46,6 +46,10 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "open-car-fleet-test-ratelimits",
     },
+    "dashboard": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "open-car-fleet-test-dashboard",
+    },
 }
 
 PASSWORD_HASHERS = [

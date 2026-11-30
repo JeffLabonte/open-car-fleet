@@ -149,9 +149,8 @@ class AdditionalCoverageRegressionTests(TestCase):
     def test_car_crud_and_report_workflow_views(self):
         self.client.force_login(self.owner)
         create_response = self.client.post(
-            reverse("shop-car-create"),
+            reverse("shop-car-create", args=[self.fleet.pk]),
             data={
-                "fleet": str(self.fleet.pk),
                 "usual_name": "Roadster",
                 "make": "Mazda",
                 "model": "MX-5",
@@ -169,7 +168,6 @@ class AdditionalCoverageRegressionTests(TestCase):
         update_response = self.client.post(
             reverse("shop-car-update", args=[created_car.pk]),
             data={
-                "fleet": str(self.fleet.pk),
                 "usual_name": "Roadster Updated",
                 "make": "Mazda",
                 "model": "MX-5",
@@ -364,11 +362,11 @@ class ViewCoverageTests(TestCase):
         self.assertEqual(post_response.status_code, 200)
         self.assertFalse(Fleet.objects.filter(name="").exists())
 
-    def test_fleet_detail_and_index_render_for_member(self):
+    def test_fleet_detail_redirects_to_dashboard_for_member(self):
         self.client.force_login(self.owner)
 
         detail_response = self.client.get(reverse("shop-fleet-detail", args=[self.fleet.pk]))
-        self.assertEqual(detail_response.status_code, 200)
+        self.assertRedirects(detail_response, reverse("shop-index"))
 
         index_response = self.client.get(reverse("shop-index"))
         self.assertEqual(index_response.status_code, 200)
@@ -713,8 +711,8 @@ class ViewCoverageTests(TestCase):
         self.client.force_login(self.owner)
 
         invalid_create = self.client.post(
-            reverse("shop-car-create"),
-            data={"make": "", "model": "", "fleet": str(self.fleet.pk)},
+            reverse("shop-car-create", args=[self.fleet.pk]),
+            data={"make": "", "model": ""},
         )
         self.assertEqual(invalid_create.status_code, 200)
 
@@ -760,44 +758,26 @@ class SelectedFleetSessionTests(TestCase):
         self.client.get(reverse("shop-car-detail", args=[self.car.pk]))
         self.assertEqual(self.client.session[SELECTED_FLEET_ID_SESSION_KEY], str(self.fleet.pk))
 
-    def test_car_create_preselects_fleet_from_session(self):
+    def test_car_create_uses_fleet_from_route_and_hides_fleet_field(self):
         self.client.force_login(self.owner)
-        session = self.client.session
-        session[SELECTED_FLEET_ID_SESSION_KEY] = str(self.fleet.pk)
-        session.save()
-
-        response = self.client.get(reverse("shop-car-create"))
+        response = self.client.get(reverse("shop-car-create", args=[self.fleet.pk]))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["form"].initial.get("fleet"), self.fleet.pk)
+        self.assertNotIn("fleet", response.context["form"].fields)
 
-    def test_car_create_ignores_stale_session_fleet(self):
+    def test_car_create_rejects_unknown_fleet_context(self):
         self.client.force_login(self.owner)
-        session = self.client.session
-        session[SELECTED_FLEET_ID_SESSION_KEY] = "not-a-uuid"
-        session.save()
+        response = self.client.get(reverse("shop-car-create", args=["00000000-0000-0000-0000-000000000000"]))
+        self.assertEqual(response.status_code, 404)
 
-        response = self.client.get(reverse("shop-car-create"))
-        self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.context["form"].initial.get("fleet"))
-
-    def test_car_create_ignores_viewer_only_fleet(self):
+    def test_car_create_rejects_viewer_fleet_context(self):
         self.client.force_login(self.viewer)
-        session = self.client.session
-        session[SELECTED_FLEET_ID_SESSION_KEY] = str(self.fleet.pk)
-        session.save()
+        response = self.client.get(reverse("shop-car-create", args=[self.fleet.pk]))
+        self.assertEqual(response.status_code, 302)
 
-        response = self.client.get(reverse("shop-car-create"))
-        self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.context["form"].initial.get("fleet"))
-
-    def test_car_create_post_uses_submitted_fleet_not_session(self):
+    def test_car_create_ignores_submitted_fleet_and_uses_route_context(self):
         self.client.force_login(self.owner)
-        session = self.client.session
-        session[SELECTED_FLEET_ID_SESSION_KEY] = str(self.fleet.pk)
-        session.save()
-
         response = self.client.post(
-            reverse("shop-car-create"),
+            reverse("shop-car-create", args=[self.fleet.pk]),
             data={
                 "fleet": str(self.other_fleet.pk),
                 "usual_name": "Roadster",
@@ -811,9 +791,122 @@ class SelectedFleetSessionTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         created_car = Car.objects.get(vin="JM1NDAB77P0112345")
-        self.assertEqual(created_car.fleet_id, self.other_fleet.pk)
+        self.assertEqual(created_car.fleet_id, self.fleet.pk)
 
     def test_get_selected_fleet_returns_none_when_no_session_value(self):
         self.client.force_login(self.owner)
-        request = self.client.get(reverse("shop-car-create")).wsgi_request
+        request = self.client.get(reverse("shop-car-create", args=[self.fleet.pk])).wsgi_request
         self.assertIsNone(get_selected_fleet(request))
+
+
+class FleetSwitcherTests(TestCase):
+    def setUp(self) -> None:
+        self.mechanic = ShopUser.objects.create_user(
+            username="switcher-mechanic",
+            email="switcher-mechanic@example.com",
+            password="pass1234",
+            is_mechanic=True,
+        )
+        self.viewer = ShopUser.objects.create_user(
+            username="switcher-viewer",
+            email="switcher-viewer@example.com",
+            password="pass1234",
+        )
+        self.first_fleet = Fleet.objects.create(name="First Fleet", created_by=self.mechanic)
+        self.second_fleet = Fleet.objects.create(name="Second Fleet", created_by=self.mechanic)
+        for fleet in (self.first_fleet, self.second_fleet):
+            FleetMembership.objects.create(
+                fleet=fleet,
+                user=self.mechanic,
+                role=FleetMembership.ROLE_OWNER,
+            )
+            FleetMembership.objects.create(
+                fleet=fleet,
+                user=self.viewer,
+                role=FleetMembership.ROLE_VIEWER,
+            )
+
+    def test_mechanic_can_switch_fleet_from_sidebar(self):
+        self.client.force_login(self.mechanic)
+
+        response = self.client.post(
+            reverse("shop-fleet-select"),
+            data={"fleet": self.second_fleet.pk},
+        )
+
+        self.assertRedirects(response, reverse("shop-index"))
+        self.assertEqual(self.client.session[SELECTED_FLEET_ID_SESSION_KEY], str(self.second_fleet.pk))
+
+    def test_switcher_rejects_inaccessible_fleet(self):
+        outsider = ShopUser.objects.create_user(
+            username="switcher-outsider",
+            email="switcher-outsider@example.com",
+            password="pass1234",
+        )
+        inaccessible = Fleet.objects.create(name="Inaccessible Fleet", created_by=outsider)
+        self.client.force_login(self.mechanic)
+
+        response = self.client.post(reverse("shop-fleet-select"), data={"fleet": inaccessible.pk})
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_regular_user_cannot_switch_or_create_fleet(self):
+        self.client.force_login(self.viewer)
+
+        index_response = self.client.get(reverse("shop-index"))
+        self.assertNotContains(index_response, 'data-testid="fleet-controls"')
+        self.assertNotContains(index_response, 'data-testid="nav-fleet-create"')
+
+        switch_response = self.client.post(
+            reverse("shop-fleet-select"),
+            data={"fleet": self.first_fleet.pk},
+        )
+        create_response = self.client.get(reverse("shop-fleet-create"))
+
+        self.assertRedirects(switch_response, reverse("shop-index"))
+        self.assertRedirects(create_response, reverse("shop-index"))
+        self.assertNotIn(SELECTED_FLEET_ID_SESSION_KEY, self.client.session)
+        self.assertFalse(Fleet.objects.filter(created_by=self.viewer).exists())
+
+    def test_selected_fleet_filters_mechanic_dashboard(self):
+        first_car = Car.objects.create(
+            fleet=self.first_fleet,
+            make="Honda",
+            model="Civic",
+            vin="2HGFG12698H512347",
+        )
+        second_car = Car.objects.create(
+            fleet=self.second_fleet,
+            make="Toyota",
+            model="Corolla",
+            vin="1NXBR32E76Z612348",
+        )
+        WorkJob.objects.create(car=first_car, title="First fleet job")
+        WorkJob.objects.create(car=second_car, title="Second fleet job")
+        Report.objects.create(car=first_car, job_name="First fleet report", date_done="2026-08-13")
+        Report.objects.create(car=second_car, job_name="Second fleet report", date_done="2026-08-14")
+        self.client.force_login(self.mechanic)
+
+        self.client.post(reverse("shop-fleet-select"), data={"fleet": self.second_fleet.pk})
+        response = self.client.get(reverse("shop-index"))
+
+        self.assertEqual(response.context["dashboard_metrics"]["vehicle_count"], 1)
+        self.assertEqual(response.context["dashboard_metrics"]["open_work_count"], 1)
+        self.assertEqual(response.context["dashboard_metrics"]["report_count"], 1)
+        self.assertContains(response, "Second fleet job")
+        self.assertContains(response, "Second fleet report")
+        self.assertNotContains(response, "First fleet job")
+        self.assertNotContains(response, "First fleet report")
+        self.assertContains(response, 'data-testid="dashboard-cars"')
+        self.assertContains(response, "Corolla")
+        self.assertNotContains(response, "Civic")
+
+    @patch("shop.views.fleet.dashboard_cache")
+    def test_dashboard_cache_is_scoped_to_user_and_selected_fleet(self, dashboard_cache):
+        dashboard_cache.get.return_value = None
+        self.client.force_login(self.mechanic)
+
+        self.client.get(reverse("shop-index"))
+
+        dashboard_cache.get.assert_called_once_with(f"dashboard:v1:{self.mechanic.pk}:{self.first_fleet.pk}")
+        self.assertEqual(dashboard_cache.set.call_count, 1)

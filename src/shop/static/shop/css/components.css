@@ -962,12 +962,35 @@
 }
 
 .car-section-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   position: sticky;
   top: 0.75rem;
   z-index: 20;
   overflow-x: auto;
+  padding: var(--space-2);
   background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
   scrollbar-width: thin;
+}
+
+.car-section-nav a {
+  flex: 0 0 auto;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.car-section-nav a:hover {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  text-decoration: none;
 }
 
 .car-summary-grid {

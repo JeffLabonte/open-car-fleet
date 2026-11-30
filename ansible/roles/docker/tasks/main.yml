@@ -11,8 +11,9 @@
     state: directory
     owner: root
     group: root
-    # apt runs as root, so world access is unnecessary for this keyring directory.
-    mode: '0750'
+    # apt's signature verifier runs as the restricted _apt user and must be
+    # able to traverse this directory.
+    mode: '0755'
   when: ansible_facts.os_family == "Debian"
 
 - name: Find existing Docker apt source files (Debian family)
@@ -70,6 +71,14 @@
     curl -fsSL {{ docker_gpg_key_url }} -o {{ docker_gpg_key_path }}
   args:
     creates: "{{ docker_gpg_key_path }}"
+  when: ansible_facts.os_family == "Debian"
+
+- name: Set Docker GPG key permissions (Debian family)
+  ansible.builtin.file:
+    path: "{{ docker_gpg_key_path }}"
+    owner: root
+    group: root
+    mode: '0644'
   when: ansible_facts.os_family == "Debian"
 
 - name: Add Docker apt repository (Debian family)

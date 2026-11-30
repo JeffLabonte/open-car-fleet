@@ -26,7 +26,7 @@
         </a>
       {% endif %}
       {% if can_edit_fleet_data %}
-        <a class="button is-primary" href="{% url 'shop-car-create' %}">
+        <a class="button is-primary" href="{% url 'shop-car-create' fleet.pk %}">
           {% include 'shop/partials/_icon.html' with name='plus' %}
           <span>{% translate 'Add car' %}</span>
         </a>
@@ -65,7 +65,7 @@
         </div>
       {% else %}
         {% if can_edit_fleet_data %}
-          {% url 'shop-car-create' as add_car_url %}
+          {% url 'shop-car-create' fleet.pk as add_car_url %}
           {% include 'shop/partials/_empty_state.html' with empty_message=_('No cars in this fleet yet.') empty_action_url=add_car_url empty_action_label=_('Add car') %}
         {% else %}
           {% include 'shop/partials/_empty_state.html' with empty_message=_('No cars in this fleet yet.') %}

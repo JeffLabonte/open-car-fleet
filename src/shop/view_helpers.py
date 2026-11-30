@@ -56,6 +56,22 @@ def get_selected_fleet(request: Any) -> Fleet | None:
     return fleet
 
 
+def get_selected_fleet_for_user(request: Any) -> Fleet | None:
+    """Return the selected fleet when the user is an authenticated member."""
+    user = getattr(request, "user", None)
+    if not user or not getattr(user, "is_authenticated", False):
+        return None
+
+    fleet_id = request.session.get(SELECTED_FLEET_ID_SESSION_KEY)
+    if not fleet_id:
+        return None
+
+    try:
+        return user_fleets_queryset(user).get(pk=fleet_id)
+    except (Fleet.DoesNotExist, ValidationError, ValueError, TypeError):
+        return None
+
+
 def user_car_docs_queryset(user: Any):
     from car_docs.models import CarDoc
 

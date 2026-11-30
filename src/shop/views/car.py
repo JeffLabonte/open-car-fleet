@@ -27,12 +27,7 @@ from shop.models.report import Report
 from shop.permissions import FleetSharingPermissions
 from shop.services import update_car_odometer_from_report
 from shop.services.attachments import save_attachments
-from shop.view_helpers import (
-    get_selected_fleet,
-    set_selected_fleet,
-    user_can_manage_fleet,
-    user_cars_queryset,
-)
+from shop.view_helpers import set_selected_fleet, user_can_manage_fleet, user_cars_queryset, user_fleets_queryset
 from shop.views.helpers import handle_model_form, process_import_form
 
 security_log = logging.getLogger("security")
@@ -218,23 +213,21 @@ def car_detail(request: HttpRequest, pk: str) -> HttpResponse:
 
 
 @hanko_login_required
-def car_create(request: HttpRequest) -> HttpResponse:
+def car_create(request: HttpRequest, fleet_pk: str) -> HttpResponse:
     """Create a new Car. Handles validation and shows errors in form."""
+    fleet = get_object_or_404(user_fleets_queryset(request.user), pk=fleet_pk)
+    if not FleetSharingPermissions(request.user, fleet).can_edit_fleet_data:
+        messages.error(request, _("You do not have permission to add a car to this fleet."))
+        return redirect(reverse("shop-fleet-detail", args=[fleet.pk]))
     if request.method == "POST":
-        form = CarForm(request.POST, user=request.user)
+        form = CarForm(request.POST, user=request.user, fleet=fleet)
         if form.is_valid():
-            fleet = form.cleaned_data.get("fleet")
-            if fleet is not None and not FleetSharingPermissions(request.user, fleet).can_edit_fleet_data:
-                messages.error(request, _("You do not have permission to add a car to this fleet."))
-                return redirect(reverse("shop-car-list"))
             car = form.save()
             messages.success(request, _("Car created successfully."))
             return redirect(reverse("shop-car-detail", args=[car.pk]))
     else:
-        selected_fleet = get_selected_fleet(request)
-        initial = {"fleet": selected_fleet.pk} if selected_fleet is not None else None
-        form = CarForm(user=request.user, initial=initial)
-    return render(request, "shop/car_form.html", {"form": form, "is_create": True})
+        form = CarForm(user=request.user, fleet=fleet)
+    return render(request, "shop/car_form.html", {"form": form, "is_create": True, "fleet": fleet})
 
 
 @hanko_login_required
@@ -245,18 +238,13 @@ def car_update(request: HttpRequest, pk: str) -> HttpResponse:
         messages.error(request, _("You do not have permission to edit this car."))
         return redirect(reverse("shop-car-detail", args=[car.pk]))
     if request.method == "POST":
-        form = CarForm(request.POST, instance=car, user=request.user)
+        form = CarForm(request.POST, instance=car, user=request.user, fleet=car.fleet)
         if form.is_valid():
-            fleet = form.cleaned_data.get("fleet")
-            if fleet is not None and fleet.pk != car.fleet_id:
-                if not FleetSharingPermissions(request.user, fleet).can_edit_fleet_data:
-                    messages.error(request, _("You do not have permission to move this car to the selected fleet."))
-                    return redirect(reverse("shop-car-detail", args=[car.pk]))
             form.save()
             messages.success(request, _("Car updated successfully."))
             return redirect(reverse("shop-car-detail", args=[car.pk]))
     else:
-        form = CarForm(instance=car, user=request.user)
+        form = CarForm(instance=car, user=request.user, fleet=car.fleet)
     return render(request, "shop/car_form.html", {"form": form, "is_create": False, "car": car})
 
 

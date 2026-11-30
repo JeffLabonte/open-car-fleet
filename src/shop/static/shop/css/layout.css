@@ -255,6 +255,45 @@
   width: 100%;
 }
 
+.app-sidebar__fleet-section,
+.app-tab__fleet-section {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.app-sidebar__section-title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.app-fleet-switcher {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.app-fleet-switcher select {
+  width: 100%;
+  min-width: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .app-main {
   min-width: 0;
   padding: clamp(1rem, 2.5vw, 2rem) clamp(1rem, 3vw, 2rem) var(--space-8);

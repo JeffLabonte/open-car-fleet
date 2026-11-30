@@ -1,4 +1,5 @@
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -87,6 +88,7 @@ class ColourFieldTests(TestCase):
             password="pass1234",
         )
         self.fleet = Fleet.objects.create(name="Colour Fleet", created_by=self.user)
+        self.other_fleet = Fleet.objects.create(name="Other Fleet", created_by=self.user)
         FleetMembership.objects.create(
             fleet=self.fleet,
             user=self.user,
@@ -128,6 +130,40 @@ class ColourFieldTests(TestCase):
         self.assertEqual(result.created_count, 1)
         car = Car.objects.get(vin="JTDKB20U793512347")
         self.assertEqual(car.colour, "Blanc")
+
+    def test_blank_usual_name_defaults_to_model_year_and_plate(self):
+        car = Car.objects.create(
+            fleet=self.fleet,
+            make="Honda",
+            model="Civic",
+            year=2024,
+            license_plate="ABC123",
+        )
+        self.assertEqual(car.usual_name, "Civic 2024 ABC123")
+
+    def test_blank_usual_name_on_update_regenerates_default(self):
+        car = Car.objects.create(
+            fleet=self.fleet,
+            make="Honda",
+            model="Civic",
+            year=2024,
+            license_plate="ABC123",
+            usual_name="Commuter",
+        )
+        car.usual_name = ""
+        car.save()
+        self.assertEqual(car.usual_name, "Civic 2024 ABC123")
+
+    def test_model_save_rejects_fleet_change(self):
+        car = Car.objects.create(fleet=self.fleet, make="Honda", model="Civic")
+        car.fleet = self.other_fleet
+        with self.assertRaises(ValidationError):
+            car.save()
+
+    def test_database_rejects_queryset_fleet_change(self):
+        car = Car.objects.create(fleet=self.fleet, make="Honda", model="Civic")
+        with self.assertRaises(ValidationError):
+            Car.objects.filter(pk=car.pk).update(fleet=self.other_fleet)
 
     def test_car_list_renders_colour_label_and_value(self):
         self.client.force_login(self.user)

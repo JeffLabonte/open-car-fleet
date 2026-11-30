@@ -1,5 +1,6 @@
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -87,6 +88,13 @@ class CarPartStatusHistory(models.Model):
         return f"{self.part.name}: {self.previous_status or 'initial'} -> {self.new_status}"
 
 
+class CarQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        if "fleet" in kwargs or "fleet_id" in kwargs:
+            raise ValidationError(_("A car cannot be moved to another fleet."))
+        return super().update(**kwargs)
+
+
 class Car(models.Model):
     """A vehicle tracked by the shop.
 
@@ -117,6 +125,27 @@ class Car(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    objects = CarQuerySet.as_manager()
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            previous_fleet_id = type(self).objects.filter(pk=self.pk).values_list("fleet_id", flat=True).first()
+            if previous_fleet_id is not None and previous_fleet_id != self.fleet_id:
+                raise ValidationError(_("A car cannot be moved to another fleet."))
+
+        if not (self.usual_name or "").strip():
+            self.usual_name = " ".join(
+                part
+                for part in (
+                    (self.model or "").strip(),
+                    str(self.year) if self.year else "",
+                    (self.license_plate or "").strip(),
+                )
+                if part
+            )
+        else:
+            self.usual_name = self.usual_name.strip()
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"{self.usual_name or self.make} ({self.license_plate or self.vin or self.id})"

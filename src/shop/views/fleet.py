@@ -1,6 +1,7 @@
 import logging
 
 from django.contrib import messages
+from django.core.cache import caches
 from django.db.models import Count
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -25,6 +26,7 @@ from shop.services.invitations import (
     invite_to_fleet,
 )
 from shop.view_helpers import (
+    get_selected_fleet_for_user,
     set_selected_fleet,
     user_cars_queryset,
     user_fleets_queryset,
@@ -32,6 +34,8 @@ from shop.view_helpers import (
 from shop.views.helpers import process_import_form
 
 security_log = logging.getLogger("security")
+dashboard_cache = caches["dashboard"]
+DASHBOARD_CACHE_TIMEOUT = 60
 
 
 @hanko_login_required
@@ -42,91 +46,114 @@ def index(request: HttpRequest) -> HttpResponse:
     from shop.models.report import Report
 
     fleets = user_fleets_queryset(request.user).prefetch_related("cars").order_by("name")
-    manageable_fleet_ids = set(
-        FleetMembership.objects.filter(
-            user=request.user,
-            role__in=[FleetMembership.ROLE_OWNER, FleetMembership.ROLE_MANAGER],
-        ).values_list("fleet_id", flat=True)
-    )
+    selected_fleet = get_selected_fleet_for_user(request) if request.user.is_mechanic else None
+    if request.user.is_mechanic and selected_fleet is None:
+        selected_fleet = fleets.first()
+        if selected_fleet is not None:
+            set_selected_fleet(request, selected_fleet)
+
     user_cars = user_cars_queryset(request.user)
-    recent_jobs = (
-        WorkJob.objects.filter(car__in=user_cars)
-        .exclude(status__in=[WorkJob.STATUS_DONE, WorkJob.STATUS_CANCELLED])
-        .select_related("car", "car__fleet")
-        .order_by("-created_at")[:10]
-    )
-    draft_inspections = (
-        Inspection.objects.filter(car__in=user_cars, is_draft=True)
-        .select_related("car", "car__fleet")
-        .order_by("-updated_at")[:10]
-    )
-    recent_reports = (
-        Report.objects.filter(car__in=user_cars)
-        .select_related("car", "car__fleet")
-        .order_by("-date_done", "-created_at")[:10]
-    )
-    work_status_summary = {
-        status: total
-        for status, total in WorkJob.objects.filter(car__in=user_cars)
-        .values("status")
-        .annotate(total=Count("pk"))
-        .values_list("status", "total")
-    }
-    dashboard_metrics = {
-        "vehicle_count": user_cars.count(),
-        "open_work_count": sum(
-            total
-            for status, total in work_status_summary.items()
-            if status not in {WorkJob.STATUS_DONE, WorkJob.STATUS_CANCELLED}
-        ),
-        "draft_inspection_count": draft_inspections.count(),
-        "report_count": recent_reports.count(),
-    }
+    if selected_fleet is not None:
+        user_cars = user_cars.filter(fleet=selected_fleet)
+    cache_key = f"dashboard:v1:{request.user.pk}:{selected_fleet.pk if selected_fleet else 'all'}"
+    dashboard_data = dashboard_cache.get(cache_key)
+    if dashboard_data is None:
+        manageable_fleet_ids = set(
+            FleetMembership.objects.filter(
+                user=request.user,
+                role__in=[FleetMembership.ROLE_OWNER, FleetMembership.ROLE_MANAGER],
+            ).values_list("fleet_id", flat=True)
+        )
+        dashboard_cars = list(user_cars.select_related("fleet").order_by("usual_name", "make", "model")[:10])
+        recent_jobs = list(
+            WorkJob.objects.filter(car__in=user_cars)
+            .exclude(status__in=[WorkJob.STATUS_DONE, WorkJob.STATUS_CANCELLED])
+            .select_related("car", "car__fleet")
+            .order_by("-created_at")[:10]
+        )
+        draft_inspections = list(
+            Inspection.objects.filter(car__in=user_cars, is_draft=True)
+            .select_related("car", "car__fleet")
+            .order_by("-updated_at")[:10]
+        )
+        recent_reports = list(
+            Report.objects.filter(car__in=user_cars)
+            .select_related("car", "car__fleet")
+            .order_by("-date_done", "-created_at")[:10]
+        )
+        work_status_summary = {
+            status: total
+            for status, total in WorkJob.objects.filter(car__in=user_cars)
+            .values("status")
+            .annotate(total=Count("pk"))
+            .values_list("status", "total")
+        }
+        dashboard_data = {
+            "fleets": list(fleets),
+            "manageable_fleet_ids": manageable_fleet_ids,
+            "dashboard_cars": dashboard_cars,
+            "recent_jobs": recent_jobs,
+            "draft_inspections": draft_inspections,
+            "recent_reports": recent_reports,
+            "dashboard_metrics": {
+                "vehicle_count": user_cars.count(),
+                "open_work_count": sum(
+                    total
+                    for status, total in work_status_summary.items()
+                    if status not in {WorkJob.STATUS_DONE, WorkJob.STATUS_CANCELLED}
+                ),
+                "draft_inspection_count": len(draft_inspections),
+                "report_count": len(recent_reports),
+            },
+            "work_status_summary": work_status_summary,
+        }
+        dashboard_cache.set(cache_key, dashboard_data, DASHBOARD_CACHE_TIMEOUT)
+
     return render(
         request,
         "shop/index.html",
         {
             "title": _("Dashboard"),
             "subtitle": _("Your fleets, open work, and recent activity"),
-            "fleets": fleets,
-            "manageable_fleet_ids": manageable_fleet_ids,
-            "recent_jobs": recent_jobs,
-            "draft_inspections": draft_inspections,
-            "recent_reports": recent_reports,
-            "dashboard_metrics": dashboard_metrics,
-            "work_status_summary": work_status_summary,
+            "fleets": dashboard_data["fleets"],
+            "selected_fleet": selected_fleet,
+            "dashboard_cars": dashboard_data["dashboard_cars"],
+            "manageable_fleet_ids": dashboard_data["manageable_fleet_ids"],
+            "recent_jobs": dashboard_data["recent_jobs"],
+            "draft_inspections": dashboard_data["draft_inspections"],
+            "recent_reports": dashboard_data["recent_reports"],
+            "dashboard_metrics": dashboard_data["dashboard_metrics"],
+            "work_status_summary": dashboard_data["work_status_summary"],
         },
     )
+
+
+@require_POST
+@hanko_login_required
+def fleet_select(request: HttpRequest) -> HttpResponse:
+    if not request.user.is_mechanic:
+        messages.error(request, _("Only mechanics can switch fleets."))
+        return redirect(reverse("shop-index"))
+
+    fleet = get_object_or_404(user_fleets_queryset(request.user), pk=request.POST.get("fleet"))
+    set_selected_fleet(request, fleet)
+    return redirect(reverse("shop-index"))
 
 
 @hanko_login_required
 def fleet_detail(request: HttpRequest, pk: str) -> HttpResponse:
-    """Show one fleet and its cars for a member."""
-    fleet = get_object_or_404(user_fleets_queryset(request.user).prefetch_related("cars"), pk=pk)
+    """Use the dashboard as the fleet landing page."""
+    fleet = get_object_or_404(user_fleets_queryset(request.user), pk=pk)
     set_selected_fleet(request, fleet)
-    perms = FleetSharingPermissions(request.user, fleet)
-    cars = fleet.cars.order_by("-created_at")
-    return render(
-        request,
-        "shop/fleet_detail.html",
-        {
-            "fleet": fleet,
-            "form": FleetForm(instance=fleet) if perms.can_manage_members else None,
-            "can_manage_fleet": perms.can_manage_members,
-            "can_edit_fleet_data": perms.can_edit_fleet_data,
-            "cars": cars,
-            "breadcrumbs": [
-                {"label": _("My Fleets"), "url": reverse("shop-index")},
-                {"label": fleet.name, "url": None},
-            ],
-            "title": fleet.name,
-            "subtitle": _("Review the vehicles in this fleet and manage access."),
-        },
-    )
+    return redirect(reverse("shop-index"))
 
 
 @hanko_login_required
 def fleet_create(request: HttpRequest) -> HttpResponse:
+    if not request.user.is_mechanic:
+        messages.error(request, _("Only mechanics can create fleets."))
+        return redirect(reverse("shop-index"))
+
     if request.method == "POST":
         form = FleetForm(request.POST)
         if form.is_valid():

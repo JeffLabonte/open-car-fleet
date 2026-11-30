@@ -174,6 +174,7 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
     },
     "ratelimit": ratelimit_cache,
+    "dashboard": ratelimit_cache,
 }
 
 # Return 429 Too Many Requests instead of the default 403 when a limit is hit.
@@ -231,6 +232,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "shop.context_processors.theme",
                 "shop.context_processors.language_info",
+                "shop.context_processors.fleet_navigation",
             ],
         },
     },

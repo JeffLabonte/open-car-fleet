@@ -16,6 +16,7 @@ class FleetSharingTests(TestCase):
             username="owner",
             email="owner@example.com",
             password="pass1234",
+            is_mechanic=True,
         )
         self.member = ShopUser.objects.create_user(
             username="member",

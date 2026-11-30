@@ -41,6 +41,27 @@
     </div>
     {% include 'shop/partials/_theme_toggle.html' %}
     {% include 'shop/partials/_lang_toggle.html' %}
+    {% if request.user.is_mechanic %}
+      <section class="app-sidebar__fleet-section" data-testid="fleet-controls">
+        <h2 class="app-sidebar__section-title">{% translate 'Fleet workspace' %}</h2>
+        {% if fleet_switcher_fleets %}
+          <form method="post" action="{% url 'shop-fleet-select' %}" class="app-fleet-switcher">
+            {% csrf_token %}
+            <label class="sr-only" for="sidebar-fleet-select">{% translate 'Switch fleet' %}</label>
+            <select id="sidebar-fleet-select" name="fleet">
+              {% for fleet in fleet_switcher_fleets %}
+                <option value="{{ fleet.pk }}" {% if selected_fleet.pk == fleet.pk %}selected{% endif %}>{{ fleet.name }}</option>
+              {% endfor %}
+            </select>
+            <button class="button is-light is-small" type="submit">{% translate 'Switch fleet' %}</button>
+          </form>
+        {% endif %}
+        <a class="button is-primary is-small" href="{% url 'shop-fleet-create' %}" data-testid="nav-fleet-create">
+          {% include 'shop/partials/_icon.html' with name='plus' %}
+          <span>{% translate 'Create fleet' %}</span>
+        </a>
+      </section>
+    {% endif %}
   </div>
 </aside>
 
@@ -80,6 +101,27 @@
         {% include 'shop/partials/_icon.html' with name='user' %}
         <span>{% translate 'Profile' %}</span>
       </a>
+      {% if request.user.is_mechanic %}
+        <section class="app-tab__fleet-section" data-testid="fleet-controls-mobile">
+          <h2 class="app-sidebar__section-title">{% translate 'Fleet workspace' %}</h2>
+          {% if fleet_switcher_fleets %}
+            <form method="post" action="{% url 'shop-fleet-select' %}" class="app-fleet-switcher">
+              {% csrf_token %}
+              <label for="mobile-fleet-select">{% translate 'Switch fleet' %}</label>
+              <select id="mobile-fleet-select" name="fleet">
+                {% for fleet in fleet_switcher_fleets %}
+                  <option value="{{ fleet.pk }}" {% if selected_fleet.pk == fleet.pk %}selected{% endif %}>{{ fleet.name }}</option>
+                {% endfor %}
+              </select>
+              <button class="button is-light is-fullwidth" type="submit">{% translate 'Switch fleet' %}</button>
+            </form>
+          {% endif %}
+          <a class="button is-primary is-fullwidth" href="{% url 'shop-fleet-create' %}" data-testid="nav-fleet-create-mobile">
+            {% include 'shop/partials/_icon.html' with name='plus' %}
+            <span>{% translate 'Create fleet' %}</span>
+          </a>
+        </section>
+      {% endif %}
       {% include 'shop/partials/_lang_toggle.html' %}
       <form method="post" action="{% url 'shop-logout' %}">
         {% csrf_token %}

@@ -84,6 +84,9 @@ class TestDeploymentHardening(TestCase):
                     "assert CACHES['ratelimit']['BACKEND'] == "
                     "'django.core.cache.backends.redis.RedisCache'; "
                     "assert CACHES['ratelimit']['LOCATION'] == 'redis://cache:6379/0'; "
+                    "assert CACHES['dashboard']['BACKEND'] == "
+                    "'django.core.cache.backends.redis.RedisCache'; "
+                    "assert CACHES['dashboard']['LOCATION'] == 'redis://cache:6379/0'; "
                     "assert RATELIMIT_USE_CACHE == 'ratelimit'; "
                     "assert RATELIMIT_FAIL_OPEN is False"
                 ),
@@ -180,6 +183,30 @@ class TestDeploymentHardening(TestCase):
         self.assertIn("src/.env", text)
         self.assertIn("src/.env.database", text)
         self.assertIn("grep -E '^POSTGRES_'", text)
+
+    def test_docker_apt_keyring_is_readable_by_apt_verifier(self):
+        docker_role = REPO_ROOT / "ansible" / "roles" / "docker" / "tasks" / "main.yml"
+        self.assertTrue(docker_role.exists())
+        text = docker_role.read_text()
+
+        keyring_dir_index = text.index("path: /etc/apt/keyrings")
+        keyring_dir_task_end = text.find("\n- name:", keyring_dir_index)
+        if keyring_dir_task_end == -1:
+            keyring_dir_task_end = len(text)
+        keyring_dir_task = text[keyring_dir_index:keyring_dir_task_end]
+        self.assertIn("mode: '0755'", keyring_dir_task)
+
+        key_permissions_index = text.index("- name: Set Docker GPG key permissions")
+        key_permissions_task_end = text.find("\n- name:", key_permissions_index + 1)
+        if key_permissions_task_end == -1:
+            key_permissions_task_end = len(text)
+        key_permissions_task = text[key_permissions_index:key_permissions_task_end]
+        self.assertIn('path: "{{ docker_gpg_key_path }}"', key_permissions_task)
+        self.assertIn("owner: root", key_permissions_task)
+        self.assertIn("group: root", key_permissions_task)
+        self.assertIn("mode: '0644'", key_permissions_task)
+
+        self.assertIn('signed_by: "{{ docker_gpg_key_path }}"', text)
 
     def test_production_env_is_validated_on_controller_before_sync_and_upload(self):
         playbook = (REPO_ROOT / "ansible" / "playbook.yml").read_text()

@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from shop.models.car import Car, CarPart
-from shop.models.fleet import Fleet, FleetMembership
+from shop.models.fleet import Fleet
 from shop.validators import validate_license_plate, validate_vin
 
 
@@ -41,9 +41,8 @@ class CarPartForm(forms.ModelForm):
 class CarForm(forms.ModelForm):
     class Meta:
         model = Car
-        fields = ["fleet", "usual_name", "make", "model", "colour", "year", "vin", "license_plate", "mileage"]
+        fields = ["usual_name", "make", "model", "colour", "year", "vin", "license_plate", "mileage"]
         labels = {
-            "fleet": _("Fleet"),
             "usual_name": _("Usual name"),
             "make": _("Make"),
             "model": _("Model"),
@@ -54,7 +53,6 @@ class CarForm(forms.ModelForm):
             "mileage": _("Odometer (km)"),
         }
         widgets = {
-            "fleet": forms.Select(attrs={"class": "input"}),
             "usual_name": forms.TextInput(attrs={"class": "input", "placeholder": _("Optional nickname")}),
             "make": forms.TextInput(attrs={"class": "input", "placeholder": _("Make")}),
             "model": forms.TextInput(attrs={"class": "input", "placeholder": _("Model")}),
@@ -65,33 +63,12 @@ class CarForm(forms.ModelForm):
             "mileage": forms.NumberInput(attrs={"class": "input", "placeholder": _("Odometer (km)")}),
         }
 
-    def __init__(self, *args: Any, user: Any = None, **kwargs: Any) -> None:
+    def __init__(self, *args: Any, user: Any = None, fleet: Fleet | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._user = user
-        if user is not None:
-            self.fields["fleet"].queryset = (
-                Fleet.objects.filter(
-                    memberships__user=user,
-                    memberships__role__in=FleetMembership.WRITE_DATA_ROLES,
-                )
-                .distinct()
-                .order_by("name")
-            )
-
-    def clean_fleet(self):
-        fleet = self.cleaned_data.get("fleet")
-        if fleet is None:
-            return fleet
-
-        if self._user is not None:
-            writable = Fleet.objects.filter(
-                memberships__user=self._user,
-                memberships__role__in=FleetMembership.WRITE_DATA_ROLES,
-                pk=fleet.pk,
-            ).exists()
-            if not writable:
-                raise ValidationError(_("You can only select a fleet you can edit."))
-        return fleet
+        self._fleet = fleet
+        if fleet is not None and self.instance._state.adding:
+            self.instance.fleet = fleet
 
     def clean_year(self) -> int | None:
         year = self.cleaned_data.get("year")
