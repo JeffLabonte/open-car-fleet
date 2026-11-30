@@ -966,6 +966,7 @@
   top: 0.75rem;
   z-index: 20;
   overflow-x: auto;
+  background: var(--bg-surface);
   scrollbar-width: thin;
 }
 
