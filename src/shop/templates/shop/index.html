@@ -105,21 +105,6 @@
       <article class="content-card dashboard-card">
         <div class="section-head section-head--compact">
           <div>
-            <span class="eyebrow">{% translate 'Shortcuts' %}</span>
-            <h2 class="title is-4">{% translate 'Quick actions' %}</h2>
-          </div>
-        </div>
-        <div class="dashboard-actions">
-          {% if request.user.is_mechanic %}
-            <a class="dashboard-action" href="{% url 'shop-inspection-new' %}"><strong>{% translate 'Start an inspection' %}</strong><span>{% translate 'Use the guided checklist.' %}</span></a>
-          {% endif %}
-          <a class="dashboard-action" href="{% url 'shop-known-shop-create' %}"><strong>{% translate 'Add a shop' %}</strong><span>{% translate 'Keep trusted service providers handy.' %}</span></a>
-        </div>
-      </article>
-
-      <article class="content-card dashboard-card">
-        <div class="section-head section-head--compact">
-          <div>
             <span class="eyebrow">{% translate 'Priority queue' %}</span>
             <h2 class="title is-4">{% translate 'Needs attention' %}</h2>
           </div>

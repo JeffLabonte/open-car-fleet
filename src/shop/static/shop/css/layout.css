@@ -515,14 +515,12 @@
 }
 
 .dashboard-fleet-list,
-.dashboard-actions,
 .dashboard-list {
   display: grid;
   gap: 0.6rem;
 }
 
 .dashboard-fleet,
-.dashboard-action,
 .dashboard-list a {
   display: flex;
   justify-content: space-between;
@@ -605,7 +603,6 @@
 }
 
 .dashboard-fleet:hover,
-.dashboard-action:hover,
 .dashboard-list a:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -613,19 +610,16 @@
 }
 
 .dashboard-fleet__name,
-.dashboard-action strong,
 .dashboard-list strong {
   font-weight: 700;
 }
 
 .dashboard-fleet__meta,
-.dashboard-action span,
 .dashboard-list span {
   color: var(--text-muted);
   font-size: 0.875rem;
 }
 
-.dashboard-action,
 .dashboard-list a {
   flex-direction: column;
 }
