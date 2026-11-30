@@ -1,61 +1,161 @@
 {% extends 'shop/base.html' %}
 {% load i18n %}
 {% block content %}
-  <section class="box content-card" data-testid="dashboard">
-    <h1 class="title mb-2">{% translate 'Dashboard' %}</h1>
-    <p class="subtitle mb-4">{% translate 'Your fleets, open work, and recent activity' %}</p>
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{% translate 'Dashboard' %}</h1>
+      <p class="page-subtitle">{% translate 'A clear view of your fleet health, work, and next actions.' %}</p>
+    </div>
+    <div class="page-actions">
+      {% if fleets %}
+        <a class="button is-primary" href="{% url 'shop-car-create' %}">{% translate 'Add car' %}</a>
+      {% else %}
+        <a class="button is-primary" href="{% url 'shop-fleet-create' %}">{% translate 'Create fleet' %}</a>
+      {% endif %}
+    </div>
+  </header>
 
-    <h2 class="title is-5">{% translate 'My fleets' %}</h2>
-    {% if fleets %}
-      <ul class="mb-4">
-        {% for fleet in fleets %}
-          <li><a href="{% url 'shop-fleet-detail' fleet.pk %}">{{ fleet.name }}</a> ({{ fleet.cars.count }} {% translate 'cars' %})</li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <div class="notification is-info mb-4">
-        <p class="mb-2"><strong>{% translate 'Get started' %}</strong></p>
-        <ol class="mb-2">
-          <li>{% translate 'Create your first fleet.' %}</li>
-          <li>{% translate 'Add a vehicle to the fleet.' %}</li>
-          <li>{% translate 'Record an inspection or maintenance report.' %}</li>
-          <li>{% translate 'Invite a collaborator.' %}</li>
-        </ol>
-        <a class="button is-primary is-small" href="{% url 'shop-fleet-create' %}">{% translate 'Create fleet' %}</a>
+  {% if not fleets %}
+    <section class="content-card dashboard-welcome" data-testid="dashboard-welcome">
+      <h2 class="title is-4">{% translate 'Start with one fleet' %}</h2>
+      <p>{% translate 'Create a fleet first. Then you can add vehicles, track maintenance, and invite your team.' %}</p>
+      <a class="button is-primary" href="{% url 'shop-fleet-create' %}">{% translate 'Create your first fleet' %}</a>
+    </section>
+  {% else %}
+    <section class="dashboard-hero content-card">
+      <div>
+        <span class="eyebrow">{% translate 'Fleet operations' %}</span>
+        <h2>{% translate 'Keep every vehicle ready for the road.' %}</h2>
+        <p>{% translate 'Monitor what needs attention and move from insight to action without digging through menus.' %}</p>
       </div>
-    {% endif %}
+      <div class="dashboard-hero__signal" aria-label="{% translate 'Open work summary' %}">
+        <span class="dashboard-hero__signal-dot"></span>
+        <span>{{ dashboard_metrics.open_work_count }} {% translate 'open work items' %}</span>
+      </div>
+    </section>
 
-    <h2 class="title is-5">{% translate 'Open work jobs' %}</h2>
-    {% if recent_jobs %}
-      <ul class="mb-4">
-        {% for job in recent_jobs %}
-          <li><a href="{% url 'shop-car-detail' job.car.pk %}">{{ job.car }}</a> — {{ job.title }}</li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="has-text-grey">{% translate 'No open work jobs.' %}</p>
-    {% endif %}
+    <section class="dashboard-metrics" aria-label="{% translate 'Fleet summary' %}" data-testid="dashboard-metrics">
+      <article class="metric-card metric-card--fleet">
+        <div class="metric-card__topline">
+          <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='fleet' %}</span>
+          <span class="metric-card__trend">{% translate 'Active' %}</span>
+        </div>
+        <span class="metric-card__label">{% translate 'Fleets' %}</span>
+        <strong class="metric-card__value">{{ dashboard_metrics.fleet_count }}</strong>
+        <span class="metric-card__hint">{% translate 'Shared workspaces' %}</span>
+      </article>
+      <article class="metric-card metric-card--accent">
+        <div class="metric-card__topline">
+          <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='car' %}</span>
+          <span class="metric-card__trend">{% translate 'Tracked' %}</span>
+        </div>
+        <span class="metric-card__label">{% translate 'Vehicles' %}</span>
+        <strong class="metric-card__value">{{ dashboard_metrics.vehicle_count }}</strong>
+        <span class="metric-card__hint">{% translate 'Across your fleets' %}</span>
+      </article>
+      <article class="metric-card metric-card--warning">
+        <div class="metric-card__topline">
+          <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='clipboard' %}</span>
+          <span class="metric-card__trend">{% translate 'Queue' %}</span>
+        </div>
+        <span class="metric-card__label">{% translate 'Open work' %}</span>
+        <strong class="metric-card__value">{{ dashboard_metrics.open_work_count }}</strong>
+        <span class="metric-card__hint">{% translate 'Jobs in progress or pending' %}</span>
+      </article>
+      <article class="metric-card metric-card--info">
+        <div class="metric-card__topline">
+          <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='doc' %}</span>
+          <span class="metric-card__trend">{% translate 'History' %}</span>
+        </div>
+        <span class="metric-card__label">{% translate 'Reports' %}</span>
+        <strong class="metric-card__value">{{ dashboard_metrics.report_count }}</strong>
+        <span class="metric-card__hint">{% translate 'Recent maintenance records' %}</span>
+      </article>
+    </section>
 
-    <h2 class="title is-5">{% translate 'Draft inspections' %}</h2>
-    {% if draft_inspections %}
-      <ul class="mb-4">
-        {% for inspection in draft_inspections %}
-          <li><a href="{% url 'shop-inspection-update' inspection.car.pk inspection.pk %}">{{ inspection.car }}</a> — {{ inspection.inspected_at|date:'M j, Y' }}</li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="has-text-grey">{% translate 'No draft inspections.' %}</p>
-    {% endif %}
+    <section class="dashboard-grid" data-testid="dashboard">
+      <article class="content-card dashboard-card dashboard-card--wide">
+        <div class="section-head">
+          <div>
+            <h2 class="title is-4">{% translate 'Your fleets' %}</h2>
+            <p class="has-text-grey">{% translate 'Choose a fleet to see its vehicles.' %}</p>
+          </div>
+          <a class="button is-light is-small" href="{% url 'shop-fleet-create' %}">{% translate 'New fleet' %}</a>
+        </div>
+        <div class="dashboard-fleet-list">
+          {% for fleet in fleets %}
+            <a class="dashboard-fleet" href="{% url 'shop-fleet-detail' fleet.pk %}">
+              <span class="dashboard-fleet__icon">{% include 'shop/partials/_icon.html' with name='fleet' %}</span>
+              <span class="dashboard-fleet__body">
+                <span class="dashboard-fleet__name">{{ fleet.name }}</span>
+                <span class="dashboard-fleet__meta">{{ fleet.cars.count }} {% translate 'cars' %}</span>
+              </span>
+              <span class="dashboard-fleet__capacity" aria-hidden="true">
+                <span style="--fleet-fill: {% if fleet.cars.count %}70%{% else %}15%{% endif %}"></span>
+              </span>
+              <span class="dashboard-fleet__arrow" aria-hidden="true">→</span>
+            </a>
+          {% endfor %}
+        </div>
+      </article>
 
-    <h2 class="title is-5">{% translate 'Recent reports' %}</h2>
-    {% if recent_reports %}
-      <ul>
-        {% for report in recent_reports %}
-          <li><a href="{% url 'shop-car-detail' report.car.pk %}">{{ report.car }}</a> — {{ report.job_name }} ({{ report.date_done|date:'M j, Y' }})</li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="has-text-grey">{% translate 'No recent reports.' %}</p>
-    {% endif %}
-  </section>
+      <article class="content-card dashboard-card">
+        <div class="section-head section-head--compact">
+          <div>
+            <span class="eyebrow">{% translate 'Shortcuts' %}</span>
+            <h2 class="title is-4">{% translate 'Quick actions' %}</h2>
+          </div>
+        </div>
+        <div class="dashboard-actions">
+          <a class="dashboard-action" href="{% url 'shop-car-create' %}"><strong>{% translate 'Add a car' %}</strong><span>{% translate 'Save a vehicle once, find it everywhere.' %}</span></a>
+          {% if request.user.is_mechanic %}
+            <a class="dashboard-action" href="{% url 'shop-inspection-new' %}"><strong>{% translate 'Start an inspection' %}</strong><span>{% translate 'Use the guided checklist.' %}</span></a>
+          {% endif %}
+          <a class="dashboard-action" href="{% url 'shop-known-shop-create' %}"><strong>{% translate 'Add a shop' %}</strong><span>{% translate 'Keep trusted service providers handy.' %}</span></a>
+        </div>
+      </article>
+
+      <article class="content-card dashboard-card">
+        <div class="section-head section-head--compact">
+          <div>
+            <span class="eyebrow">{% translate 'Priority queue' %}</span>
+            <h2 class="title is-4">{% translate 'Needs attention' %}</h2>
+          </div>
+          {% if dashboard_metrics.draft_inspection_count %}
+            <span class="status-pill status-pill--warning">{{ dashboard_metrics.draft_inspection_count }}</span>
+          {% endif %}
+        </div>
+        {% if recent_jobs or draft_inspections %}
+          <div class="dashboard-list">
+            {% for job in recent_jobs|slice:':3' %}
+              <a class="dashboard-list__item" href="{% url 'shop-car-detail' job.car.pk %}"><span class="dashboard-list__marker dashboard-list__marker--warning"></span><span><strong>{{ job.title }}</strong><span>{{ job.car }}</span></span><span class="dashboard-list__arrow" aria-hidden="true">→</span></a>
+            {% endfor %}
+            {% for inspection in draft_inspections|slice:':3' %}
+              <a class="dashboard-list__item" href="{% url 'shop-inspection-update' inspection.car.pk inspection.pk %}"><span class="dashboard-list__marker dashboard-list__marker--accent"></span><span><strong>{% translate 'Finish inspection' %}</strong><span>{{ inspection.car }}</span></span><span class="dashboard-list__arrow" aria-hidden="true">→</span></a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="has-text-grey">{% translate 'Nothing is waiting for you.' %}</p>
+        {% endif %}
+      </article>
+
+      <article class="content-card dashboard-card">
+        <div class="section-head section-head--compact">
+          <div>
+            <span class="eyebrow">{% translate 'Maintenance history' %}</span>
+            <h2 class="title is-4">{% translate 'Recent reports' %}</h2>
+          </div>
+        </div>
+        {% if recent_reports %}
+          <div class="dashboard-list">
+            {% for report in recent_reports|slice:':4' %}
+              <a class="dashboard-list__item" href="{% url 'shop-car-detail' report.car.pk %}"><span class="dashboard-list__marker dashboard-list__marker--success"></span><span><strong>{{ report.job_name }}</strong><span>{{ report.car }} · {{ report.date_done|date:'M j, Y' }}</span></span><span class="dashboard-list__arrow" aria-hidden="true">→</span></a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="has-text-grey">{% translate 'No reports yet.' %}</p>
+        {% endif %}
+      </article>
+    </section>
+  {% endif %}
 {% endblock %}

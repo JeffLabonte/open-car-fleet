@@ -1,6 +1,7 @@
 import logging
 
 from django.contrib import messages
+from django.db.models import Count
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -64,6 +65,24 @@ def index(request: HttpRequest) -> HttpResponse:
         .select_related("car", "car__fleet")
         .order_by("-date_done", "-created_at")[:10]
     )
+    work_status_summary = {
+        status: total
+        for status, total in WorkJob.objects.filter(car__in=user_cars)
+        .values("status")
+        .annotate(total=Count("pk"))
+        .values_list("status", "total")
+    }
+    dashboard_metrics = {
+        "fleet_count": fleets.count(),
+        "vehicle_count": user_cars.count(),
+        "open_work_count": sum(
+            total
+            for status, total in work_status_summary.items()
+            if status not in {WorkJob.STATUS_DONE, WorkJob.STATUS_CANCELLED}
+        ),
+        "draft_inspection_count": draft_inspections.count(),
+        "report_count": recent_reports.count(),
+    }
     return render(
         request,
         "shop/index.html",
@@ -75,6 +94,8 @@ def index(request: HttpRequest) -> HttpResponse:
             "recent_jobs": recent_jobs,
             "draft_inspections": draft_inspections,
             "recent_reports": recent_reports,
+            "dashboard_metrics": dashboard_metrics,
+            "work_status_summary": work_status_summary,
         },
     )
 

@@ -422,6 +422,25 @@
   color: var(--accent);
 }
 
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.status-pill--warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
 .title.is-3 { font-size: 1.5rem; }
 .title.is-4 { font-size: 1.25rem; }
 .title.is-5 { font-size: 1.125rem; }
@@ -806,6 +825,7 @@
   gap: var(--space-3);
   height: 100%;
   container-type: inline-size;
+  border-top: 3px solid color-mix(in srgb, var(--accent) 70%, var(--border));
 }
 
 .fleet-card__head {
@@ -936,6 +956,9 @@
 .vehicle-header {
   position: relative;
   overflow: hidden;
+  background:
+    radial-gradient(circle at 100% 0, color-mix(in srgb, var(--accent) 18%, transparent), transparent 30%),
+    var(--bg-surface);
 }
 
 .car-section-nav {
@@ -962,6 +985,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-soft);
+}
+
+.car-summary-card:nth-child(2n) {
+  background: linear-gradient(145deg, var(--accent-soft), var(--bg-surface) 68%);
 }
 
 .car-summary-card__label,
