@@ -144,6 +144,10 @@ CI is `.github/workflows/test.yml`: the unit suite runs in Fedora and a separate
 
 ## Translations (en-ca / fr-ca)
 
+Use Canadian English in documentation and user-facing English text, including
+Canadian spelling and terminology. The English locale is `en-ca`; French
+Canadian translations use `fr-ca`.
+
 Templates use `{% translate %}`. After adding user-facing strings:
 
 ```bash
