@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Open Car Fleet\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 22:57+0000\n"
+"POT-Creation-Date: 2026-11-30 23:19+0000\n"
 "PO-Revision-Date: 2026-09-13 02:13+0000\n"
 "Last-Translator: Open Car Fleet <noreply@opencarfleet.ca>\n"
 "Language-Team: en_CA <LL@li.org>\n"
@@ -24,9 +24,7 @@ msgstr ""
 #: src/car_docs/forms.py:24 src/shop/forms/car.py:20
 #: src/shop/forms/inspection.py:127 src/shop/forms/job.py:57
 #: src/shop/forms/shop.py:17 src/shop/forms/shop.py:44
-#: src/shop/templates/shop/car_detail.html:264
-#: src/shop/templates/shop/car_detail.html:277
-#: src/shop/templates/shop/car_detail.html:372
+#: src/shop/templates/shop/car_detail.html:294
 #: src/shop/templates/shop/inspection_form.html:87
 #: src/shop/templates/shop/inspection_form.html:137
 #: src/shop/templates/shop/inspection_history.html:68
@@ -52,7 +50,7 @@ msgstr ""
 #: src/car_docs/templates/car_docs/confirm_delete.html:16
 #: src/car_docs/templates/car_docs/detail.html:11
 #: src/car_docs/templates/car_docs/list.html:44
-#: src/shop/templates/shop/car_detail.html:30
+#: src/shop/templates/shop/car_detail.html:28
 #: src/shop/templates/shop/car_list.html:50
 #: src/shop/templates/shop/inspection_history.html:37
 #: src/shop/templates/shop/partials/_confirm_delete_dialog.html:21
@@ -60,7 +58,7 @@ msgid "Delete"
 msgstr ""
 
 #: src/car_docs/templates/car_docs/confirm_delete.html:19
-#: src/shop/templates/shop/car_detail.html:404
+#: src/shop/templates/shop/car_detail.html:326
 #: src/shop/templates/shop/car_import.html:39
 #: src/shop/templates/shop/fleet_detail.html:114
 #: src/shop/templates/shop/fleet_import.html:39
@@ -75,13 +73,12 @@ msgstr ""
 
 #: src/car_docs/templates/car_docs/detail.html:10
 #: src/car_docs/templates/car_docs/list.html:43
-#: src/shop/templates/shop/car_detail.html:23
-#: src/shop/templates/shop/car_detail.html:104
-#: src/shop/templates/shop/car_detail.html:153
-#: src/shop/templates/shop/car_detail.html:220
-#: src/shop/templates/shop/car_detail.html:293
-#: src/shop/templates/shop/car_detail.html:394
-#: src/shop/templates/shop/car_detail.html:457
+#: src/shop/templates/shop/car_detail.html:21
+#: src/shop/templates/shop/car_detail.html:97
+#: src/shop/templates/shop/car_detail.html:146
+#: src/shop/templates/shop/car_detail.html:213
+#: src/shop/templates/shop/car_detail.html:316
+#: src/shop/templates/shop/car_detail.html:379
 #: src/shop/templates/shop/inspection_history.html:33
 #: src/shop/templates/shop/inspection_history.html:118
 #: src/shop/templates/shop/inspection_list.html:155
@@ -127,11 +124,10 @@ msgid "Updated"
 msgstr ""
 
 #: src/car_docs/templates/car_docs/list.html:26
-#: src/shop/templates/shop/car_detail.html:141
-#: src/shop/templates/shop/car_detail.html:196
-#: src/shop/templates/shop/car_detail.html:218
-#: src/shop/templates/shop/car_detail.html:266
-#: src/shop/templates/shop/car_detail.html:349
+#: src/shop/templates/shop/car_detail.html:134
+#: src/shop/templates/shop/car_detail.html:189
+#: src/shop/templates/shop/car_detail.html:211
+#: src/shop/templates/shop/car_detail.html:271
 #: src/shop/templates/shop/car_list.html:25
 #: src/shop/templates/shop/fleet_members.html:24
 #: src/shop/templates/shop/inspection_history.html:106
@@ -266,14 +262,12 @@ msgstr ""
 
 #: src/shop/forms/car.py:19 src/shop/forms/inspection.py:125
 #: src/shop/forms/inspection.py:291 src/shop/forms/job.py:53
-#: src/shop/templates/shop/car_detail.html:140
-#: src/shop/templates/shop/car_detail.html:150
-#: src/shop/templates/shop/car_detail.html:194
-#: src/shop/templates/shop/car_detail.html:210
-#: src/shop/templates/shop/car_detail.html:262
-#: src/shop/templates/shop/car_detail.html:273
-#: src/shop/templates/shop/car_detail.html:347
-#: src/shop/templates/shop/car_detail.html:388
+#: src/shop/templates/shop/car_detail.html:133
+#: src/shop/templates/shop/car_detail.html:143
+#: src/shop/templates/shop/car_detail.html:187
+#: src/shop/templates/shop/car_detail.html:203
+#: src/shop/templates/shop/car_detail.html:269
+#: src/shop/templates/shop/car_detail.html:310
 #: src/shop/templates/shop/inspection_form.html:85
 #: src/shop/templates/shop/inspection_form.html:96
 #: src/shop/templates/shop/inspection_history.html:66
@@ -302,7 +296,7 @@ msgid "Usual name"
 msgstr ""
 
 #: src/shop/forms/car.py:47 src/shop/forms/car.py:57
-#: src/shop/templates/shop/car_detail.html:45
+#: src/shop/templates/shop/car_detail.html:43
 #: src/shop/templates/shop/car_list.html:22
 #: src/shop/templates/shop/car_list.html:44
 #: src/shop/templates/shop/fleet_detail.html:46
@@ -311,21 +305,21 @@ msgid "Make"
 msgstr ""
 
 #: src/shop/forms/car.py:48 src/shop/forms/car.py:58
-#: src/shop/templates/shop/car_detail.html:46
+#: src/shop/templates/shop/car_detail.html:44
 #: src/shop/templates/shop/fleet_detail.html:47
 #: src/shop/templates/shop/fleet_detail.html:57
 msgid "Model"
 msgstr ""
 
 #: src/shop/forms/car.py:49 src/shop/forms/car.py:59
-#: src/shop/templates/shop/car_detail.html:47
+#: src/shop/templates/shop/car_detail.html:45
 msgid "Colour"
 msgstr ""
 
 #: src/shop/forms/car.py:50 src/shop/forms/car.py:60
-#: src/shop/templates/shop/car_detail.html:48
-#: src/shop/templates/shop/car_detail.html:537
-#: src/shop/templates/shop/car_detail.html:545
+#: src/shop/templates/shop/car_detail.html:46
+#: src/shop/templates/shop/car_detail.html:459
+#: src/shop/templates/shop/car_detail.html:467
 #: src/shop/templates/shop/car_list.html:23
 #: src/shop/templates/shop/car_list.html:45
 #: src/shop/templates/shop/fleet_detail.html:48
@@ -334,21 +328,21 @@ msgid "Year"
 msgstr ""
 
 #: src/shop/forms/car.py:51 src/shop/forms/car.py:61
-#: src/shop/templates/shop/car_detail.html:50
-#: src/shop/templates/shop/car_detail.html:538
-#: src/shop/templates/shop/car_detail.html:546
+#: src/shop/templates/shop/car_detail.html:48
+#: src/shop/templates/shop/car_detail.html:460
+#: src/shop/templates/shop/car_detail.html:468
 #: src/shop/templates/shop/fleet_detail.html:49
 #: src/shop/templates/shop/fleet_detail.html:59
 msgid "VIN"
 msgstr ""
 
 #: src/shop/forms/car.py:52 src/shop/forms/car.py:62
-#: src/shop/templates/shop/car_detail.html:51
+#: src/shop/templates/shop/car_detail.html:49
 msgid "License plate"
 msgstr ""
 
 #: src/shop/forms/car.py:53 src/shop/forms/car.py:63
-#: src/shop/templates/shop/car_detail.html:49
+#: src/shop/templates/shop/car_detail.html:47
 msgid "Odometer (km)"
 msgstr "Odometer (km)"
 
@@ -449,9 +443,7 @@ msgstr ""
 msgid "Work jobs"
 msgstr ""
 
-#: src/shop/forms/import_data.py:41 src/shop/templates/shop/car_detail.html:15
-#: src/shop/templates/shop/car_detail.html:73
-#: src/shop/templates/shop/index.html:61
+#: src/shop/forms/import_data.py:41 src/shop/templates/shop/index.html:61
 msgid "Reports"
 msgstr ""
 
@@ -490,8 +482,8 @@ msgid "Inspection date and time (UTC)"
 msgstr ""
 
 #: src/shop/forms/inspection.py:61 src/shop/forms/report.py:63
-#: src/shop/templates/shop/car_detail.html:195
-#: src/shop/templates/shop/car_detail.html:217
+#: src/shop/templates/shop/car_detail.html:188
+#: src/shop/templates/shop/car_detail.html:210
 msgid "Mileage"
 msgstr ""
 
@@ -561,7 +553,7 @@ msgid "All statuses"
 msgstr ""
 
 #: src/shop/forms/inspection.py:286 src/shop/models/inspection.py:48
-#: src/shop/templates/shop/car_detail.html:212
+#: src/shop/templates/shop/car_detail.html:205
 #: src/shop/templates/shop/inspection_history.html:27
 #: src/shop/templates/shop/inspection_list.html:35
 #: src/shop/templates/shop/inspection_list.html:54
@@ -569,14 +561,14 @@ msgstr ""
 msgid "Draft"
 msgstr ""
 
-#: src/shop/forms/inspection.py:287 src/shop/templates/shop/car_detail.html:214
+#: src/shop/forms/inspection.py:287 src/shop/templates/shop/car_detail.html:207
 #: src/shop/templates/shop/inspection_list.html:63
 #: src/shop/templates/shop/inspection_list.html:148
 msgid "Finalized"
 msgstr ""
 
-#: src/shop/forms/inspection.py:297 src/shop/templates/shop/car_detail.html:193
-#: src/shop/templates/shop/car_detail.html:203
+#: src/shop/forms/inspection.py:297 src/shop/templates/shop/car_detail.html:186
+#: src/shop/templates/shop/car_detail.html:196
 #: src/shop/templates/shop/inspection_list.html:114
 #: src/shop/templates/shop/inspection_list.html:137
 msgid "Inspection owner"
@@ -645,8 +637,8 @@ msgid "Discovered during inspection"
 msgstr ""
 
 #: src/shop/forms/job.py:49 src/shop/forms/report.py:65
-#: src/shop/templates/shop/car_detail.html:345
-#: src/shop/templates/shop/car_detail.html:378
+#: src/shop/templates/shop/car_detail.html:267
+#: src/shop/templates/shop/car_detail.html:300
 msgid "Assigned to"
 msgstr ""
 
@@ -670,7 +662,7 @@ msgstr ""
 msgid "Urgency"
 msgstr ""
 
-#: src/shop/forms/job.py:56 src/shop/templates/shop/car_detail.html:362
+#: src/shop/forms/job.py:56 src/shop/templates/shop/car_detail.html:284
 msgid "Required items"
 msgstr ""
 
@@ -1344,7 +1336,7 @@ msgstr ""
 msgid "New"
 msgstr ""
 
-#: src/shop/models/car.py:24 src/shop/templates/shop/car_detail.html:115
+#: src/shop/models/car.py:24 src/shop/templates/shop/car_detail.html:108
 #: src/shop/templates/shop/inspection_form.html:117
 #: src/shop/templates/shop/inspection_history.html:51
 msgid "OK"
@@ -1440,19 +1432,19 @@ msgid "OK / Pass"
 msgstr ""
 
 #: src/shop/models/inspection_point.py:17
-#: src/shop/templates/shop/car_detail.html:116
+#: src/shop/templates/shop/car_detail.html:109
 #: src/shop/templates/shop/inspection_history.html:52
 msgid "Attention"
 msgstr ""
 
 #: src/shop/models/inspection_point.py:18
-#: src/shop/templates/shop/car_detail.html:117
+#: src/shop/templates/shop/car_detail.html:110
 #: src/shop/templates/shop/inspection_history.html:53
 msgid "Needs repair"
 msgstr ""
 
 #: src/shop/models/inspection_point.py:19
-#: src/shop/templates/shop/car_detail.html:118
+#: src/shop/templates/shop/car_detail.html:111
 #: src/shop/templates/shop/inspection_history.html:54
 msgid "N/A"
 msgstr ""
@@ -1477,8 +1469,8 @@ msgstr ""
 msgid "In Progress"
 msgstr ""
 
-#: src/shop/models/job.py:30 src/shop/templates/shop/car_detail.html:348
-#: src/shop/templates/shop/car_detail.html:391
+#: src/shop/models/job.py:30 src/shop/templates/shop/car_detail.html:270
+#: src/shop/templates/shop/car_detail.html:313
 msgid "Done"
 msgstr ""
 
@@ -1545,161 +1537,152 @@ msgid "Inspection"
 msgstr ""
 
 #: src/shop/templates/shop/car_detail.html:12
+msgid "Planned work"
+msgstr ""
+
+#: src/shop/templates/shop/car_detail.html:13
+#: src/shop/templates/shop/car_detail.html:66
+#: src/shop/templates/shop/car_detail.html:355
+msgid "Interventions & receipts"
+msgstr ""
+
+#: src/shop/templates/shop/car_detail.html:14
 #: src/shop/templates/shop/index.html:59
 #: src/shop/templates/shop/inspection_list.html:43
 msgid "History"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:13
-msgid "Parts"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:14
-#: src/shop/templates/shop/car_detail.html:137
-#: src/shop/templates/shop/car_detail.html:147
-#: src/shop/templates/shop/car_detail.html:343
-#: src/shop/templates/shop/car_detail.html:355
-#: src/shop/templates/shop/inspection_history.html:102
-#: src/shop/templates/shop/inspection_history.html:112
-msgid "Work"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:16
-msgid "Related"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:26
-#: src/shop/templates/shop/car_detail.html:327
-#: src/shop/templates/shop/car_detail.html:423
+#: src/shop/templates/shop/car_detail.html:24
+#: src/shop/templates/shop/car_detail.html:249
+#: src/shop/templates/shop/car_detail.html:345
 msgid "Add planned work"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:33
+#: src/shop/templates/shop/car_detail.html:31
 msgid "Import work jobs or reports"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:38
+#: src/shop/templates/shop/car_detail.html:36
 msgid "Documents"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:40
+#: src/shop/templates/shop/car_detail.html:38
 msgid "Back to list"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:52
-#: src/shop/templates/shop/car_detail.html:263
-#: src/shop/templates/shop/car_detail.html:276
+#: src/shop/templates/shop/car_detail.html:50
 msgid "Last updated"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:58
+#: src/shop/templates/shop/car_detail.html:56
 #: src/shop/templates/shop/inspection_list.html:5
 #: src/shop/templates/shop/inspection_list.html:45
 #: src/shop/templates/shop/partials/_nav.html:17
 #: src/shop/templates/shop/partials/_nav.html:86
-#: src/shop/views/inspection.py:255
+#: src/shop/views/inspection.py:258
 msgid "Inspections"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:60
+#: src/shop/templates/shop/car_detail.html:58
 msgid "completed records"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:63
-msgid "Tracked parts"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:65
-msgid "items in the tracker"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:68
+#: src/shop/templates/shop/car_detail.html:61
 #: src/shop/templates/shop/index.html:52
 msgid "Open work"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:70
+#: src/shop/templates/shop/car_detail.html:63
 msgid "planned assignments"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:75
-msgid "maintenance records"
+#: src/shop/templates/shop/car_detail.html:68
+msgid "service records"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:80
+#: src/shop/templates/shop/car_detail.html:73
 #: src/shop/templates/shop/car_list.html:67
 msgid "Delete this car?"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:80
+#: src/shop/templates/shop/car_detail.html:73
 msgid ""
 "This will permanently remove the vehicle and all of its parts, work jobs and "
 "reports. Vehicles with inspection history cannot be deleted."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:84
+#: src/shop/templates/shop/car_detail.html:77
 msgid "Latest inspection"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:88
+#: src/shop/templates/shop/car_detail.html:81
 #: src/shop/templates/shop/inspection_list.html:15
 #: src/shop/templates/shop/inspection_list.html:194
 #: src/shop/templates/shop/inspection_wizard.html:5
-#: src/shop/views/inspection.py:295
+#: src/shop/views/inspection.py:298
 msgid "New inspection"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:93
+#: src/shop/templates/shop/car_detail.html:86
 msgid "View inspection history"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:109
-#: src/shop/templates/shop/car_detail.html:462
+#: src/shop/templates/shop/car_detail.html:102
+#: src/shop/templates/shop/car_detail.html:384
 #: src/shop/templates/shop/inspection_history.html:45
 msgid "Mileage:"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:111
+#: src/shop/templates/shop/car_detail.html:104
 #: src/shop/templates/shop/inspection_history.html:47
 msgid "No inspection findings provided."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:125
+#: src/shop/templates/shop/car_detail.html:118
 #: src/shop/templates/shop/inspection_history.html:94
 msgid "Recommended work"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:127
+#: src/shop/templates/shop/car_detail.html:120
 #: src/shop/templates/shop/inspection_history.html:133
 msgid "Add recommended work"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:138
-#: src/shop/templates/shop/car_detail.html:148
+#: src/shop/templates/shop/car_detail.html:130
+#: src/shop/templates/shop/car_detail.html:140
+#: src/shop/templates/shop/car_detail.html:265
+#: src/shop/templates/shop/car_detail.html:277
+#: src/shop/templates/shop/inspection_history.html:102
+#: src/shop/templates/shop/inspection_history.html:112
+msgid "Work"
+msgstr ""
+
+#: src/shop/templates/shop/car_detail.html:131
+#: src/shop/templates/shop/car_detail.html:141
 #: src/shop/templates/shop/inspection_history.html:103
 #: src/shop/templates/shop/inspection_history.html:113
 msgid "Discovered"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:139
-#: src/shop/templates/shop/car_detail.html:149
-#: src/shop/templates/shop/car_detail.html:346
-#: src/shop/templates/shop/car_detail.html:387
+#: src/shop/templates/shop/car_detail.html:132
+#: src/shop/templates/shop/car_detail.html:142
+#: src/shop/templates/shop/car_detail.html:268
+#: src/shop/templates/shop/car_detail.html:309
 #: src/shop/templates/shop/inspection_history.html:104
 #: src/shop/templates/shop/inspection_history.html:114
 msgid "Planned"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:163
+#: src/shop/templates/shop/car_detail.html:156
 #: src/shop/templates/shop/inspection_history.html:128
 msgid "No recommended work was recorded for this inspection."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:173
+#: src/shop/templates/shop/car_detail.html:166
 msgid "Secondary records"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:174
+#: src/shop/templates/shop/car_detail.html:167
 #: src/shop/templates/shop/inspection_history.html:5
 #: src/shop/templates/shop/inspection_history.html:12
 #: src/shop/templates/shop/inspection_list.html:23
@@ -1707,178 +1690,141 @@ msgstr ""
 msgid "Inspection history"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:177
-#: src/shop/templates/shop/car_detail.html:244
-#: src/shop/templates/shop/car_detail.html:315
-#: src/shop/templates/shop/car_detail.html:436
-#: src/shop/templates/shop/car_detail.html:524
+#: src/shop/templates/shop/car_detail.html:170
+#: src/shop/templates/shop/car_detail.html:237
+#: src/shop/templates/shop/car_detail.html:358
+#: src/shop/templates/shop/car_detail.html:446
 msgid "Show details"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:178
-#: src/shop/templates/shop/car_detail.html:245
-#: src/shop/templates/shop/car_detail.html:316
-#: src/shop/templates/shop/car_detail.html:437
-#: src/shop/templates/shop/car_detail.html:525
+#: src/shop/templates/shop/car_detail.html:171
+#: src/shop/templates/shop/car_detail.html:238
+#: src/shop/templates/shop/car_detail.html:359
+#: src/shop/templates/shop/car_detail.html:447
 msgid "Hide details"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:183
+#: src/shop/templates/shop/car_detail.html:176
 msgid "View full history"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:192
-#: src/shop/templates/shop/car_detail.html:202
+#: src/shop/templates/shop/car_detail.html:185
+#: src/shop/templates/shop/car_detail.html:195
 #: src/shop/templates/shop/inspection_list.html:111
 #: src/shop/templates/shop/inspection_list.html:123
 msgid "Date"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:222
+#: src/shop/templates/shop/car_detail.html:215
 #: src/shop/templates/shop/inspection_list.html:158
 msgid "View only"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:232
+#: src/shop/templates/shop/car_detail.html:225
 #: src/shop/templates/shop/inspection_history.html:139
 msgid "No inspections recorded for this vehicle yet."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:240
-msgid "Inventory"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:241
-msgid "Part status tracker"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:251
-msgid "Add part status"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:261
-#: src/shop/templates/shop/car_detail.html:272
-msgid "Part"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:265
-#: src/shop/templates/shop/car_detail.html:278
-msgid "Change history"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:283
-msgid "initial"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:303
-msgid "No parts tracked for this car yet."
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:311
+#: src/shop/templates/shop/car_detail.html:233
 msgid "Maintenance"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:312
+#: src/shop/templates/shop/car_detail.html:234
 msgid "Planned work and assignments"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:322
+#: src/shop/templates/shop/car_detail.html:244
 msgid "Hide done/cancelled"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:324
+#: src/shop/templates/shop/car_detail.html:246
 msgid "Show done/cancelled"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:332
+#: src/shop/templates/shop/car_detail.html:254
 msgid "Import work jobs"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:344
-#: src/shop/templates/shop/car_detail.html:377
+#: src/shop/templates/shop/car_detail.html:266
+#: src/shop/templates/shop/car_detail.html:299
 msgid "Type"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:380
-#: src/shop/templates/shop/car_detail.html:469
+#: src/shop/templates/shop/car_detail.html:302
+#: src/shop/templates/shop/car_detail.html:391
 msgid "Mechanic:"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:382
-#: src/shop/templates/shop/car_detail.html:471
+#: src/shop/templates/shop/car_detail.html:304
+#: src/shop/templates/shop/car_detail.html:393
 msgid "Shop:"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:384
+#: src/shop/templates/shop/car_detail.html:306
 msgid "Unassigned"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:399
+#: src/shop/templates/shop/car_detail.html:321
 msgid "Mark done"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:408
+#: src/shop/templates/shop/car_detail.html:330
 msgid "Create report"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:420
+#: src/shop/templates/shop/car_detail.html:342
 msgid "No planned jobs or assignments for this car."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:423
+#: src/shop/templates/shop/car_detail.html:345
 msgid ""
 "No open planned jobs or assignments for this car. Done or cancelled items "
 "are hidden."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:432
-msgid "Completed work"
+#: src/shop/templates/shop/car_detail.html:354
+msgid "Service records"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:433
-#: src/shop/templates/shop/index.html:147
-msgid "Maintenance history"
-msgstr ""
-
-#: src/shop/templates/shop/car_detail.html:445
+#: src/shop/templates/shop/car_detail.html:367
 msgid "Import reports"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:447
+#: src/shop/templates/shop/car_detail.html:369
 msgid "Add maintenance report"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:464
+#: src/shop/templates/shop/car_detail.html:386
 msgid "No maintenance report details provided."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:466
+#: src/shop/templates/shop/car_detail.html:388
 msgid "Additional information:"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:475
+#: src/shop/templates/shop/car_detail.html:397
 msgid "Attachments:"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:495
+#: src/shop/templates/shop/car_detail.html:417
 #: src/shop/templates/shop/partials/_inspection_attachments.html:25
 msgid "Your browser does not support embedded videos."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:511
+#: src/shop/templates/shop/car_detail.html:433
 msgid "No completed maintenance reports found for this car."
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:520
+#: src/shop/templates/shop/car_detail.html:442
 msgid "Fleet context"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:521
+#: src/shop/templates/shop/car_detail.html:443
 msgid "Related cars"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:536
-#: src/shop/templates/shop/car_detail.html:544
+#: src/shop/templates/shop/car_detail.html:458
+#: src/shop/templates/shop/car_detail.html:466
 #: src/shop/templates/shop/car_list.html:21
 #: src/shop/templates/shop/car_list.html:31
 #: src/shop/templates/shop/fleet_detail.html:45
@@ -1886,7 +1832,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: src/shop/templates/shop/car_detail.html:555
+#: src/shop/templates/shop/car_detail.html:477
 msgid "No related cars with the same make and model."
 msgstr ""
 
@@ -2256,51 +2202,31 @@ msgid "Open fleet"
 msgstr ""
 
 #: src/shop/templates/shop/index.html:108
-msgid "Shortcuts"
-msgstr ""
-
-#: src/shop/templates/shop/index.html:109
-msgid "Quick actions"
-msgstr ""
-
-#: src/shop/templates/shop/index.html:114
-msgid "Start an inspection"
-msgstr ""
-
-#: src/shop/templates/shop/index.html:114
-msgid "Use the guided checklist."
-msgstr ""
-
-#: src/shop/templates/shop/index.html:116
-msgid "Add a shop"
-msgstr ""
-
-#: src/shop/templates/shop/index.html:116
-msgid "Keep trusted service providers handy."
-msgstr ""
-
-#: src/shop/templates/shop/index.html:123
 msgid "Priority queue"
 msgstr ""
 
-#: src/shop/templates/shop/index.html:124
+#: src/shop/templates/shop/index.html:109
 #: src/shop/templates/shop/inspection_list.html:52
 msgid "Needs attention"
 msgstr ""
 
-#: src/shop/templates/shop/index.html:136
+#: src/shop/templates/shop/index.html:121
 msgid "Finish inspection"
 msgstr ""
 
-#: src/shop/templates/shop/index.html:140
+#: src/shop/templates/shop/index.html:125
 msgid "Nothing is waiting for you."
 msgstr ""
 
-#: src/shop/templates/shop/index.html:148
+#: src/shop/templates/shop/index.html:132
+msgid "Maintenance history"
+msgstr ""
+
+#: src/shop/templates/shop/index.html:133
 msgid "Recent reports"
 msgstr ""
 
-#: src/shop/templates/shop/index.html:158
+#: src/shop/templates/shop/index.html:143
 msgid "No reports yet."
 msgstr ""
 
@@ -2445,7 +2371,7 @@ msgstr ""
 
 #: src/shop/templates/shop/inspection_list.html:31
 #: src/shop/templates/shop/inspection_list.html:47
-#: src/shop/views/inspection.py:256
+#: src/shop/views/inspection.py:259
 msgid "Past inspections across your fleets."
 msgstr ""
 
@@ -2918,88 +2844,88 @@ msgstr ""
 msgid "Car deleted successfully."
 msgstr ""
 
-#: src/shop/views/car.py:205
+#: src/shop/views/car.py:203
 msgid "My Fleets"
 msgstr ""
 
-#: src/shop/views/car.py:210
-msgid "Vehicle identity, status tracker and maintenance ledger."
+#: src/shop/views/car.py:208
+msgid "Interventions, inspections and planned work for this vehicle."
 msgstr ""
 
-#: src/shop/views/car.py:220
+#: src/shop/views/car.py:218
 msgid "You do not have permission to add a car to this fleet."
 msgstr ""
 
-#: src/shop/views/car.py:226
+#: src/shop/views/car.py:224
 msgid "Car created successfully."
 msgstr ""
 
-#: src/shop/views/car.py:238
+#: src/shop/views/car.py:236
 msgid "You do not have permission to edit this car."
 msgstr ""
 
-#: src/shop/views/car.py:244
+#: src/shop/views/car.py:242
 msgid "Car updated successfully."
 msgstr ""
 
-#: src/shop/views/car.py:255
+#: src/shop/views/car.py:253
 msgid "You do not have permission to add parts to this car."
 msgstr ""
 
-#: src/shop/views/car.py:267
+#: src/shop/views/car.py:265
 msgid "Part status added successfully."
 msgstr ""
 
-#: src/shop/views/car.py:276
+#: src/shop/views/car.py:274
 msgid "You do not have permission to update parts for this car."
 msgstr ""
 
-#: src/shop/views/car.py:285
+#: src/shop/views/car.py:283
 msgid "Part status updated successfully."
 msgstr ""
 
-#: src/shop/views/car.py:294
+#: src/shop/views/car.py:292
 msgid "You do not have permission to add planned work to this car."
 msgstr ""
 
-#: src/shop/views/car.py:302
+#: src/shop/views/car.py:300
 msgid "Planned work added successfully."
 msgstr ""
 
-#: src/shop/views/car.py:320 src/shop/views/car.py:341
+#: src/shop/views/car.py:318 src/shop/views/car.py:339
 msgid "You do not have permission to update planned work for this car."
 msgstr ""
 
-#: src/shop/views/car.py:327
+#: src/shop/views/car.py:325
 msgid "Planned work updated successfully."
 msgstr ""
 
-#: src/shop/views/car.py:351
+#: src/shop/views/car.py:349
 msgid "Invalid status."
 msgstr ""
 
-#: src/shop/views/car.py:355
+#: src/shop/views/car.py:353
 msgid "Planned work status updated."
 msgstr ""
 
-#: src/shop/views/car.py:363
+#: src/shop/views/car.py:361
 msgid "You do not have permission to add reports to this car."
 msgstr ""
 
-#: src/shop/views/car.py:382 src/shop/views/car.py:423
+#: src/shop/views/car.py:380 src/shop/views/car.py:421
 #, python-format
 msgid "Vehicle odometer updated to %(mileage)s km."
 msgstr ""
 
-#: src/shop/views/car.py:384
+#: src/shop/views/car.py:382
 msgid "Maintenance report added successfully."
 msgstr ""
 
-#: src/shop/views/car.py:405
+#: src/shop/views/car.py:403
 msgid "You do not have permission to update reports for this car."
 msgstr ""
 
-#: src/shop/views/car.py:425
+#: src/shop/views/car.py:423
 msgid "Maintenance report updated successfully."
 msgstr ""
 
@@ -3223,13 +3149,13 @@ msgstr ""
 msgid "All recorded inspections and the work discovered during them."
 msgstr ""
 
-#: src/shop/views/inspection.py:270
+#: src/shop/views/inspection.py:273
 #, fuzzy
 #| msgid "You do not have permission to manage fleet invitations."
 msgid "You do not have permission to add inspections to any fleet."
 msgstr "You do not have permission to manage fleet invitations."
 
-#: src/shop/views/inspection.py:296
+#: src/shop/views/inspection.py:299
 msgid "Select a fleet and vehicle to inspect."
 msgstr ""
 

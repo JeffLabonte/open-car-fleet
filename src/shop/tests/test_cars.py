@@ -197,7 +197,7 @@ class ColourFieldTests(TestCase):
         self.assertIn(b"<dt>Colour</dt>", response.content)
         self.assertIn(b"Noir", response.content)
 
-    def test_car_detail_prioritizes_summary_and_collapses_secondary_sections(self):
+    def test_car_detail_prioritizes_primary_records_and_hides_parts_tracker(self):
         self.client.force_login(self.user)
         car = Car.objects.create(
             fleet=self.fleet,
@@ -211,14 +211,16 @@ class ColourFieldTests(TestCase):
         self.assertEqual(response.status_code, 200)
         content = response.content.decode()
         self.assertIn('data-testid="car-summary"', content)
-        self.assertIn("Tracked parts", content)
+        self.assertIn("Interventions & receipts", content)
+        self.assertNotIn("Tracked parts", content)
+        self.assertNotIn('id="parts-section"', content)
         self.assertIn('id="inspection-history-section"', content)
-        self.assertIn('id="parts-section"', content)
         self.assertIn('id="work-jobs-section"', content)
         self.assertIn('id="reports-section"', content)
         self.assertIn('id="related-cars-section"', content)
+        self.assertIn('id="work-jobs-section" open', content)
+        self.assertIn('id="reports-section" open', content)
         self.assertNotIn('id="inspection-history-section" open', content)
-        self.assertNotIn('id="parts-section" open', content)
 
     def test_car_detail_hides_done_and_cancelled_work_jobs_by_default(self):
         self.client.force_login(self.user)

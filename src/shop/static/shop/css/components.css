@@ -995,7 +995,7 @@
 
 .car-summary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   margin: var(--space-4) 0 var(--space-6);
 }
@@ -1045,6 +1045,15 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
+}
+
+.car-section--primary {
+  border-top: 3px solid var(--accent);
+}
+
+.car-section--secondary {
+  background: var(--bg-inset);
+  box-shadow: none;
 }
 
 .car-section__summary {
@@ -1117,6 +1126,10 @@
 }
 
 @media (max-width: 47.99rem) {
+  .car-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
   .car-section-nav {
     top: 0;
     margin-inline: -1rem;

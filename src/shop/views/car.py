@@ -144,9 +144,7 @@ def car_delete(request: HttpRequest, pk: str) -> HttpResponse:
 def car_detail(request: HttpRequest, pk: str) -> HttpResponse:
     """Show a single car's full details, maintenance plan and status ledger."""
     car = get_object_or_404(
-        user_cars_queryset(request.user)
-        .select_related("fleet")
-        .prefetch_related("work_jobs", "reports", "parts__status_history"),
+        user_cars_queryset(request.user).select_related("fleet").prefetch_related("work_jobs", "reports"),
         pk=pk,
     )
     set_selected_fleet(request, car.fleet)
@@ -177,7 +175,6 @@ def car_detail(request: HttpRequest, pk: str) -> HttpResponse:
         .first()
     )
     inspection_count = car_inspections.filter(is_draft=False).count()
-    parts = list(car.parts.order_by("name"))
     related_cars = (
         user_cars_queryset(request.user)
         .filter(make=car.make, model=car.model)
@@ -197,7 +194,6 @@ def car_detail(request: HttpRequest, pk: str) -> HttpResponse:
             "latest_inspection": latest_inspection,
             "inspection_count": inspection_count,
             "car_inspections": car_inspections,
-            "parts": parts,
             "can_edit_fleet_data": can_edit,
             "can_manage_fleet": can_manage,
             "show_done": show_done,
@@ -207,7 +203,7 @@ def car_detail(request: HttpRequest, pk: str) -> HttpResponse:
                 {"label": car.usual_name or car.make, "url": None},
             ],
             "title": car.usual_name or car.make,
-            "subtitle": _("Vehicle identity, status tracker and maintenance ledger."),
+            "subtitle": _("Interventions, inspections and planned work for this vehicle."),
         },
     )
 

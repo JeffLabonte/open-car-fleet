@@ -9,11 +9,9 @@
   {% include 'shop/partials/_breadcrumbs.html' with breadcrumbs=breadcrumbs %}
   <nav class="section-nav car-section-nav mb-4" aria-label="{% translate 'Section navigation' %}">
     <a href="#inspection-section">{% translate 'Inspection' %}</a>
+    <a href="#work-jobs-section">{% translate 'Planned work' %}</a>
+    <a href="#reports-section">{% translate 'Interventions & receipts' %}</a>
     <a href="#inspection-history-section">{% translate 'History' %}</a>
-    <a href="#parts-section">{% translate 'Parts' %}</a>
-    <a href="#work-jobs-section">{% translate 'Work' %}</a>
-    <a href="#reports-section">{% translate 'Reports' %}</a>
-    <a href="#related-cars-section">{% translate 'Related' %}</a>
   </nav>
   <div class="box vehicle-header" data-testid="vehicle-header">
     <div class="page-header mb-0">
@@ -60,19 +58,14 @@
       <span class="car-summary-card__hint">{% translate 'completed records' %}</span>
     </div>
     <div class="car-summary-card">
-      <span class="car-summary-card__label">{% translate 'Tracked parts' %}</span>
-      <strong class="car-summary-card__value">{{ parts|length }}</strong>
-      <span class="car-summary-card__hint">{% translate 'items in the tracker' %}</span>
-    </div>
-    <div class="car-summary-card">
       <span class="car-summary-card__label">{% translate 'Open work' %}</span>
       <strong class="car-summary-card__value">{{ work_jobs|length }}</strong>
       <span class="car-summary-card__hint">{% translate 'planned assignments' %}</span>
     </div>
     <div class="car-summary-card">
-      <span class="car-summary-card__label">{% translate 'Reports' %}</span>
+      <span class="car-summary-card__label">{% translate 'Interventions & receipts' %}</span>
       <strong class="car-summary-card__value">{{ reports|length }}</strong>
-      <span class="car-summary-card__hint">{% translate 'maintenance records' %}</span>
+      <span class="car-summary-card__hint">{% translate 'service records' %}</span>
     </div>
   </div>
 
@@ -167,7 +160,7 @@
     </article>
   {% endif %}
 
-  <details class="car-section" id="inspection-history-section" data-expand-on-hash data-testid="inspection-history-section">
+  <details class="car-section car-section--secondary" id="inspection-history-section" data-expand-on-hash data-testid="inspection-history-section">
     <summary class="car-section__summary">
       <span>
         <span class="car-section__eyebrow">{% translate 'Secondary records' %}</span>
@@ -234,78 +227,7 @@
     </div>
   </details>
 
-  <details class="car-section" id="parts-section" data-expand-on-hash data-testid="parts-section">
-    <summary class="car-section__summary">
-      <span>
-        <span class="car-section__eyebrow">{% translate 'Inventory' %}</span>
-        <span class="title is-4">{% translate 'Part status tracker' %}</span>
-      </span>
-      <span class="car-section__toggle">
-        <span class="car-section__toggle-closed">{% translate 'Show details' %}</span>
-        <span class="car-section__toggle-open">{% translate 'Hide details' %}</span>
-      </span>
-    </summary>
-    <div class="car-section__content">
-      <div class="section-actions">
-        {% if can_edit_fleet_data %}
-          <a class="button is-primary is-small" href="{% url 'shop-part-create' car.pk %}">{% translate 'Add part status' %}</a>
-        {% endif %}
-      </div>
-
-  {% if parts %}
-    <div class="table-container">
-      <div class="table-wrap">
-        <table class="table is-fullwidth is-striped is-hoverable table--responsive" data-testid="parts-table">
-          <thead>
-            <tr>
-              <th scope="col">{% translate 'Part' %}</th>
-              <th scope="col">{% translate 'Status' %}</th>
-              <th scope="col">{% translate 'Last updated' %}</th>
-              <th scope="col">{% translate 'Notes' %}</th>
-              <th scope="col">{% translate 'Change history' %}</th>
-              <th scope="col">{% translate 'Actions' %}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for part in parts %}
-              <tr data-testid="part-row">
-                <td data-label="{% translate 'Part' %}">{{ part.name }}</td>
-                <td data-label="{% translate 'Status' %}">
-                  {% include 'shop/partials/_status_badge.html' with status=part.status label=part.get_status_display %}
-                </td>
-                <td data-label="{% translate 'Last updated' %}">{{ part.updated_at|date:'M j, Y g:i a' }}</td>
-                <td data-label="{% translate 'Notes' %}">{{ part.notes|default:'—'|linebreaksbr }}</td>
-                <td data-label="{% translate 'Change history' %}">
-                  {% with history=part.status_history.all|slice:':3' %}
-                    {% if history %}
-                      <ul>
-                        {% for event in history %}
-                          <li>{{ event.changed_at|date:'M j, Y g:i a' }}: {{ event.previous_status|default:_('initial') }} → {{ event.new_status }}</li>
-                        {% endfor %}
-                      </ul>
-                    {% else %}
-                      —
-                    {% endif %}
-                  {% endwith %}
-                </td>
-                <td data-label="">
-                  {% if can_edit_fleet_data %}
-                    <a class="button is-small is-link" href="{% url 'shop-part-update' car.pk part.pk %}">{% translate 'Edit' %}</a>
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  {% else %}
-    <div class="notification is-warning">{% translate 'No parts tracked for this car yet.' %}</div>
-  {% endif %}
-    </div>
-  </details>
-
-  <details class="car-section" id="work-jobs-section" data-expand-on-hash data-testid="work-jobs-section">
+  <details class="car-section car-section--primary" id="work-jobs-section" open data-expand-on-hash data-testid="work-jobs-section">
     <summary class="car-section__summary">
       <span>
         <span class="car-section__eyebrow">{% translate 'Maintenance' %}</span>
@@ -426,11 +348,11 @@
     </div>
   </details>
 
-  <details class="car-section" id="reports-section" data-expand-on-hash data-testid="reports-section">
+  <details class="car-section car-section--primary" id="reports-section" open data-expand-on-hash data-testid="reports-section">
     <summary class="car-section__summary">
       <span>
-        <span class="car-section__eyebrow">{% translate 'Completed work' %}</span>
-        <span class="title is-4">{% translate 'Maintenance history' %}</span>
+        <span class="car-section__eyebrow">{% translate 'Service records' %}</span>
+        <span class="title is-4">{% translate 'Interventions & receipts' %}</span>
       </span>
       <span class="car-section__toggle">
         <span class="car-section__toggle-closed">{% translate 'Show details' %}</span>
@@ -514,7 +436,7 @@
     </div>
   </details>
 
-  <details class="car-section" id="related-cars-section" data-expand-on-hash data-testid="related-cars-section">
+  <details class="car-section car-section--secondary" id="related-cars-section" data-expand-on-hash data-testid="related-cars-section">
     <summary class="car-section__summary">
       <span>
         <span class="car-section__eyebrow">{% translate 'Fleet context' %}</span>
