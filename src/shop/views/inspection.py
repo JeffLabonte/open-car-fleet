@@ -3,6 +3,7 @@ from typing import Any
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Count, Q
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -23,7 +24,7 @@ from shop.models.fleet import Fleet, FleetMembership
 from shop.models.inspection import Inspection
 from shop.permissions import FleetSharingPermissions
 from shop.services.attachments import save_attachments
-from shop.view_helpers import get_selected_fleet, set_selected_fleet, user_cars_queryset
+from shop.view_helpers import get_selected_fleet, get_selected_fleet_for_user, set_selected_fleet, user_cars_queryset
 
 
 def _get_user_car(request: HttpRequest, pk: str):
@@ -209,15 +210,23 @@ def _user_can_create_inspections(user: Any) -> bool:
 @hanko_login_required
 def inspection_list(request: HttpRequest) -> HttpResponse:
     """Global, paginated list of inspections visible to the user."""
+    selected_fleet = get_selected_fleet_for_user(request)
     base_qs = (
         Inspection.objects.filter(car__in=user_cars_queryset(request.user))
         .select_related("car", "car__fleet", "created_by")
         .prefetch_related("points")
         .order_by(*Inspection.LATEST_ORDERING)
     )
+    if selected_fleet is not None:
+        base_qs = base_qs.filter(car__fleet=selected_fleet)
 
     filter_form = InspectionFilterForm(request.GET or None, user=request.user)
     filtered_qs = filter_form.filter_queryset(base_qs)
+    inspection_metrics = filtered_qs.aggregate(
+        total_count=Count("pk"),
+        draft_count=Count("pk", filter=Q(is_draft=True)),
+        finalized_count=Count("pk", filter=Q(is_draft=False)),
+    )
 
     paginator = Paginator(filtered_qs, 25)
     page_number = request.GET.get("page")
@@ -233,14 +242,18 @@ def inspection_list(request: HttpRequest) -> HttpResponse:
             memberships__role__in=FleetMembership.WRITE_DATA_ROLES,
         ).distinct()
     }
+    can_create = _user_can_create_inspections(request.user)
     return render(
         request,
         "shop/inspection_list.html",
         {
             "inspections": inspections,
+            "inspection_metrics": inspection_metrics,
             "filter_form": filter_form,
-            "can_create": _user_can_create_inspections(request.user),
+            "can_create": can_create,
             "editable_fleet_ids": editable_fleet_ids,
+            "empty_action_url": reverse("shop-inspection-new") if can_create else None,
+            "selected_fleet": selected_fleet,
             "query_params": query_params,
             "title": _("Inspections"),
             "subtitle": _("Past inspections across your fleets."),

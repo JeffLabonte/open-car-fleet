@@ -18,8 +18,65 @@
     </div>
   </header>
 
-  <div class="box" data-testid="inspection-filters">
-    <form method="get" class="field is-grouped">
+  <section class="dashboard-hero content-card" data-testid="inspection-hero">
+    <div>
+      <span class="eyebrow">{% translate 'Inspection history' %}</span>
+      <h2>
+        {% if selected_fleet %}
+          {{ selected_fleet.name }}
+        {% else %}
+          {% translate 'Across your fleets' %}
+        {% endif %}
+      </h2>
+      <p>{% translate 'Past inspections across your fleets.' %}</p>
+    </div>
+    <div class="dashboard-hero__signal" aria-label="{% translate 'Draft inspections' %}">
+      <span class="dashboard-hero__signal-dot"></span>
+      <span>{{ inspection_metrics.draft_count }} {% translate 'Draft' %}</span>
+    </div>
+  </section>
+
+  <section class="dashboard-metrics" aria-label="{% translate 'Inspection summary' %}" data-testid="inspection-summary">
+    <article class="metric-card metric-card--accent">
+      <div class="metric-card__topline">
+        <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='clipboard' %}</span>
+        <span class="metric-card__trend">{% translate 'History' %}</span>
+      </div>
+      <span class="metric-card__label">{% translate 'Inspections' %}</span>
+      <strong class="metric-card__value">{{ inspection_metrics.total_count }}</strong>
+      <span class="metric-card__hint">{% translate 'Past inspections across your fleets.' %}</span>
+    </article>
+    <article class="metric-card metric-card--warning">
+      <div class="metric-card__topline">
+        <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='clipboard' %}</span>
+        <span class="metric-card__trend">{% translate 'Needs attention' %}</span>
+      </div>
+      <span class="metric-card__label">{% translate 'Draft' %}</span>
+      <strong class="metric-card__value">{{ inspection_metrics.draft_count }}</strong>
+      <span class="metric-card__hint">{% translate 'Ready to continue.' %}</span>
+    </article>
+    <article class="metric-card metric-card--info">
+      <div class="metric-card__topline">
+        <span class="metric-card__icon">{% include 'shop/partials/_icon.html' with name='doc' %}</span>
+        <span class="metric-card__trend">{% translate 'Complete' %}</span>
+      </div>
+      <span class="metric-card__label">{% translate 'Finalized' %}</span>
+      <strong class="metric-card__value">{{ inspection_metrics.finalized_count }}</strong>
+      <span class="metric-card__hint">{% translate 'Completed checklists.' %}</span>
+    </article>
+  </section>
+
+  <section class="content-card" data-testid="inspection-filters">
+    <div class="section-head section-head--compact">
+      <div>
+        <span class="eyebrow">{% translate 'Refine' %}</span>
+        <h2 class="title is-4">{% translate 'Find inspections' %}</h2>
+      </div>
+      {% if selected_fleet %}
+        <span class="status-pill">{{ selected_fleet.name }}</span>
+      {% endif %}
+    </div>
+    <form method="get" class="field is-grouped is-grouped-multiline">
       <div class="field">
         <label class="label" for="{{ filter_form.status.id_for_label }}">{{ filter_form.status.label }}</label>
         <div class="control">{{ filter_form.status }}</div>
@@ -35,10 +92,18 @@
         </div>
       </div>
     </form>
-  </div>
+  </section>
 
   {% if inspections %}
-    <div class="table-container">
+    <section class="content-card" data-testid="inspection-results">
+      <div class="section-head section-head--compact">
+        <div>
+          <span class="eyebrow">{% translate 'Records' %}</span>
+          <h2 class="title is-4">{% translate 'Inspection results' %}</h2>
+        </div>
+        <span class="has-text-grey">{{ inspections.paginator.count }}</span>
+      </div>
+      <div class="table-container">
       <div class="table-wrap">
         <table class="table is-fullwidth is-striped is-hoverable table--responsive" data-testid="inspections-table">
           <thead>
@@ -98,7 +163,8 @@
           </tbody>
         </table>
       </div>
-    </div>
+      </div>
+    </section>
 
     {% if inspections.has_other_pages %}
       <nav class="pagination" role="navigation" aria-label="{% translate 'Inspection pagination' %}">
@@ -124,8 +190,8 @@
       </nav>
     {% endif %}
   {% else %}
-    <div class="notification is-info" data-testid="no-inspections">
-      {% translate 'No inspections match your filters.' %}
-    </div>
+    <section class="content-card">
+      {% include 'shop/partials/_empty_state.html' with empty_message=_('No inspections match your filters.') empty_action_url=empty_action_url empty_action_label=_('New inspection') %}
+    </section>
   {% endif %}
 {% endblock %}

@@ -14,6 +14,7 @@ from shop.models.car import Car
 from shop.models.fleet import Fleet, FleetMembership
 from shop.models.inspection_point import InspectionPoint
 from shop.tests.helpers import PNG_SIGNATURE, ShopTestCase
+from shop.view_helpers import SELECTED_FLEET_ID_SESSION_KEY
 
 
 class InspectionModelAndFormTests(ShopTestCase):
@@ -903,6 +904,42 @@ class InspectionGlobalViewTests(ShopTestCase):
         self.assertContains(response, "FIRST")
         self.assertContains(response, "SECOND")
         self.assertContains(response, reverse("shop-inspection-new"))
+
+    def test_inspection_list_provides_dashboard_context(self):
+        Inspection.objects.create(car=self.car, notes="DRAFT", is_draft=True)
+        Inspection.objects.create(car=self.car, notes="FINAL", is_draft=False)
+        session = self.client.session
+        session[SELECTED_FLEET_ID_SESSION_KEY] = str(self.fleet.pk)
+        session.save()
+
+        response = self.client.get(reverse("shop-inspection-list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-testid="inspection-hero"')
+        self.assertContains(response, 'data-testid="inspection-summary"')
+        self.assertContains(response, self.fleet.name)
+        self.assertEqual(response.context["inspection_metrics"]["total_count"], 2)
+        self.assertEqual(response.context["inspection_metrics"]["draft_count"], 1)
+        self.assertEqual(response.context["inspection_metrics"]["finalized_count"], 1)
+
+    def test_inspection_list_is_scoped_to_selected_fleet(self):
+        other_fleet = Fleet.objects.create(name="Other Fleet", created_by=self.owner)
+        other_car = Car.objects.create(
+            fleet=other_fleet,
+            make="Toyota",
+            model="Corolla",
+            vin="2HGFG12698H999999",
+        )
+        Inspection.objects.create(car=self.car, notes="SELECTED_FLEET")
+        Inspection.objects.create(car=other_car, notes="OTHER_SELECTED_FLEET")
+        session = self.client.session
+        session[SELECTED_FLEET_ID_SESSION_KEY] = str(self.fleet.pk)
+        session.save()
+
+        response = self.client.get(reverse("shop-inspection-list"))
+
+        self.assertContains(response, "SELECTED_FLEET")
+        self.assertNotContains(response, "OTHER_SELECTED_FLEET")
 
     def test_inspection_list_status_filter(self):
         Inspection.objects.create(car=self.car, notes="DRAFT", is_draft=True)
