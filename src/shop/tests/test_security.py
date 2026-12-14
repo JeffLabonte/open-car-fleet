@@ -258,6 +258,9 @@ class SecurityHardeningTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/cars/")
         self.assertTrue(self.client.session.get("_auth_user_id"))
+        user = ShopUser.objects.get(email="e2e-user@example.com")
+        self.assertTrue(user.onboarding_completed)
+        self.assertTrue(user.is_mechanic)
 
     @override_settings(DEBUG=True)
     def test_set_test_session_requires_email(self):

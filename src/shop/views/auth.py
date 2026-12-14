@@ -117,7 +117,7 @@ def set_test_session(request: HttpRequest) -> HttpResponse:
     if not email or "@" not in email or len(email) > 254:
         return JsonResponse({"ok": False, "error": "A valid email is required."}, status=400)
 
-    complete_hanko_login(
+    user = complete_hanko_login(
         request,
         {
             "id": f"e2e-{email}",
@@ -126,6 +126,10 @@ def set_test_session(request: HttpRequest) -> HttpResponse:
             "provider": "local",
         },
     )
+    if not user.onboarding_completed or not user.is_mechanic:
+        user.onboarding_completed = True
+        user.is_mechanic = True
+        user.save(update_fields=["onboarding_completed", "is_mechanic"])
     next_url = (request.POST.get("next") or "").strip()
     return redirect(safe_next_url(request, default=reverse("shop-index"), candidate=next_url))
 

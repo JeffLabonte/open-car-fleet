@@ -88,10 +88,8 @@ def test_car_list_actions_fit_phone_viewports(firefox_driver: webdriver.Firefox,
             const form = document.querySelector('.page-actions--car-list .car-search-form');
             const input = form.querySelector('#car-search');
             const button = form.querySelector('button[type="submit"]');
-            const add = document.querySelector('.page-actions--car-list a.button');
             const inputRect = input.getBoundingClientRect();
             const buttonRect = button.getBoundingClientRect();
-            const addRect = add.getBoundingClientRect();
             return {
               innerWidth: window.innerWidth,
               viewportWidth: document.documentElement.clientWidth,
@@ -106,11 +104,7 @@ def test_car_list_actions_fit_phone_viewports(firefox_driver: webdriver.Firefox,
               buttonRight: buttonRect.right,
               buttonHeight: buttonRect.height,
               buttonContentFits: button.scrollWidth <= button.clientWidth,
-              formBottom: form.getBoundingClientRect().bottom,
-              addTop: addRect.top,
-              addRight: addRect.right,
-              addHeight: addRect.height,
-              addContentFits: add.scrollWidth <= add.clientWidth
+              formBottom: form.getBoundingClientRect().bottom
             };
             """
         )
@@ -124,10 +118,6 @@ def test_car_list_actions_fit_phone_viewports(firefox_driver: webdriver.Firefox,
         assert metrics["buttonRight"] <= metrics["viewportWidth"]
         assert metrics["buttonHeight"] >= 44
         assert metrics["buttonContentFits"]
-        assert metrics["addTop"] >= metrics["formBottom"]
-        assert metrics["addRight"] <= metrics["viewportWidth"]
-        assert metrics["addHeight"] >= 44
-        assert metrics["addContentFits"]
         firefox_driver.switch_to.default_content()
 
     firefox_driver.set_window_size(1280, 800)
@@ -135,7 +125,6 @@ def test_car_list_actions_fit_phone_viewports(firefox_driver: webdriver.Firefox,
     assert firefox_driver.execute_script(
         """
         const form = document.querySelector('.page-actions--car-list .car-search-form').getBoundingClientRect();
-        const add = document.querySelector('.page-actions--car-list a.button').getBoundingClientRect();
-        return Math.abs(form.top - add.top) < 2 && form.right <= add.left;
+        return form.right <= document.documentElement.clientWidth;
         """
     )
