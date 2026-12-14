@@ -1540,14 +1540,14 @@ files = [
 
 [[package]]
 name = "selenium"
-version = "4.52.0"
+version = "4.55.0"
 description = "Official Python bindings for Selenium WebDriver"
 optional = false
 python-versions = ">=3.10"
 groups = ["e2e"]
 files = [
-    {file = "selenium-4.52.0-py3-none-any.whl", hash = "sha256:caa2860d486f71cdeb21fee3248c2f604bba590120dfb4d3d18c4d7cf97c6f1f"},
-    {file = "selenium-4.52.0.tar.gz", hash = "sha256:40f423c598cc85390c403ef626c9d3457c1ae834d4cf1f38637ebba3cb6f0d7a"},
+    {file = "selenium-4.55.0-py3-none-any.whl", hash = "sha256:3fe8cd8ecf5412335ae3947d01f8dd304a1697871af2f09d0387ea614deb1844"},
+    {file = "selenium-4.55.0.tar.gz", hash = "sha256:330fc27cf9656281f1bff4ccfa85ec902600fd0efc58afeba0d48491540e1bfd"},
 ]
 
 [package.dependencies]
@@ -1916,4 +1916,4 @@ h11 = ">=0.16.0,<1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "9c76a271506b082a42312d16cc9262b24976866249dee3612cedd73de1b601e5"
+content-hash = "619d577ae8a4a47262a24f628c2004b68eb47078c3abf5d06cd43a987b4eff81"
