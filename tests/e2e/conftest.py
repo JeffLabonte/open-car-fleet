@@ -37,6 +37,7 @@ def sign_in_with_test_session(
     driver: webdriver.Firefox,
     email: str,
     next_url: str = "/",
+    allow_redirect: bool = False,
 ) -> None:
     """Sign the browser in using the DEBUG-only /set-test-session/ helper.
 
@@ -83,7 +84,7 @@ def sign_in_with_test_session(
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
         has_session = any(cookie.get("name") == "sessionid" for cookie in driver.get_cookies())
-        if has_session and driver.current_url == target_url:
+        if has_session and (driver.current_url == target_url or (allow_redirect and driver.current_url != login_url)):
             return
         time.sleep(0.1)
     raise RuntimeError(f"browser did not reach {target_url} with a session after /set-test-session/")

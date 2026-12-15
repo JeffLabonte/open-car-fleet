@@ -11,8 +11,7 @@ from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import WebDriverWait
 
-from shop.models import Fleet
-from tests.e2e.conftest import ensure_test_user_is_mechanic, sign_in_with_test_session
+from tests.e2e.conftest import sign_in_with_test_session
 
 scenarios("features/unified_attachments.feature")
 
@@ -79,41 +78,43 @@ def running_server():
 
 
 @given(parsers.parse('"{email}" is signed in'))
-def sign_in(firefox_driver: webdriver.Firefox, state: dict[str, str], email: str, django_db_blocker):
+def sign_in(firefox_driver: webdriver.Firefox, state: dict[str, str], email: str):
     state["email"] = email
-    ensure_test_user_is_mechanic(email, django_db_blocker)
     sign_in_with_test_session(firefox_driver, email, "/fleets/add/")
     _wait(firefox_driver).until(ec.url_contains("/fleets/add/"))
 
 
 @given(parsers.parse('a fleet "{fleet_name}" owned by "{email}"'))
-def create_fleet(
-    firefox_driver: webdriver.Firefox,
-    state: dict[str, str],
-    fleet_name: str,
-    email: str,
-    django_db_blocker,
-):
+def create_fleet(firefox_driver: webdriver.Firefox, state: dict[str, str], fleet_name: str, email: str):
     unique_name = _unique(fleet_name)
     state["fleet_name"] = unique_name
     firefox_driver.get(_url("/fleets/add/"))
     name_input = _wait(firefox_driver).until(ec.presence_of_element_located((By.NAME, "name")))
     name_input.send_keys(unique_name)
     firefox_driver.find_element(By.CSS_SELECTOR, '#main-content form button[type="submit"]').click()
-    _wait(firefox_driver).until(ec.url_changes(_url("/fleets/add/")))
-    with django_db_blocker.unblock():
-        state["fleet_pk"] = str(Fleet.objects.get(name=unique_name).pk)
+    fleet_link = _wait(firefox_driver).until(
+        ec.presence_of_element_located(
+            (By.XPATH, "//a[contains(@href, '/fleets/') and normalize-space()='Open fleet']")
+        )
+    )
+    state["fleet_url"] = fleet_link.get_attribute("href")
 
 
 @given(parsers.parse('a car "{car_name}" exists in "{fleet_name}"'))
 def create_car(firefox_driver: webdriver.Firefox, state: dict[str, str], car_name: str, fleet_name: str):
     unique_name = _unique(car_name)
     state["car_name"] = unique_name
-    firefox_driver.get(_url(f"/fleets/{state['fleet_pk']}/cars/add/"))
+    fleet_pk = state["fleet_url"].rstrip("/").rsplit("/", 1)[-1]
+    firefox_driver.get(_url(f"/fleets/{fleet_pk}/cars/add/"))
     _wait(firefox_driver).until(ec.presence_of_element_located((By.NAME, "make")))
     firefox_driver.find_element(By.NAME, "make").send_keys("Toyota")
     firefox_driver.find_element(By.NAME, "model").send_keys("Yaris")
     firefox_driver.find_element(By.NAME, "colour").send_keys("Blue")
+    fleet_select = firefox_driver.find_element(By.NAME, "fleet")
+    for option in fleet_select.find_elements(By.TAG_NAME, "option"):
+        if state["fleet_name"] in option.text:
+            option.click()
+            break
     firefox_driver.find_element(By.CSS_SELECTOR, '#main-content form button[type="submit"]').click()
     _wait(firefox_driver).until(ec.url_contains("/cars/"))
     state["car_url"] = firefox_driver.current_url
