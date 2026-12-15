@@ -113,8 +113,13 @@ def daily_driver_car(shared_fleet: Fleet, django_db_blocker):
 
 
 @given('"viewer@example.com" is signed in')
-def sign_in_viewer(firefox_driver: webdriver.Firefox):
-    sign_in_with_test_session(firefox_driver, "viewer@example.com")
+def sign_in_viewer(firefox_driver: webdriver.Firefox, shared_fleet: Fleet):
+    sign_in_with_test_session(
+        firefox_driver,
+        "viewer@example.com",
+        f"/fleets/{shared_fleet.pk}/share/",
+        allow_redirect=True,
+    )
 
 
 @given('"admin@example.com" is signed in')
@@ -185,8 +190,11 @@ def redirected_from_share_page(firefox_driver: webdriver.Firefox):
 
 
 @when('they visit the fleet detail page for "Shared Fleet"')
-def visit_fleet_detail(firefox_driver: webdriver.Firefox, shared_fleet: Fleet):
+def visit_fleet_detail(firefox_driver: webdriver.Firefox, shared_fleet: Fleet, django_db_blocker):
     firefox_driver.get(_url(f"/fleets/{shared_fleet.pk}/"))
+    with django_db_blocker.unblock():
+        car = Car.objects.get(fleet=shared_fleet, usual_name="Daily Driver")
+    firefox_driver.get(_url(f"/cars/{car.pk}/"))
 
 
 @then('they see "Daily Driver"')

@@ -90,8 +90,12 @@ def create_inspection_fleet(
     name_input = _wait(firefox_driver).until(ec.presence_of_element_located((By.NAME, "name")))
     name_input.send_keys(unique_name)
     firefox_driver.find_element(By.CSS_SELECTOR, '#main-content form button[type="submit"]').click()
-    _wait(firefox_driver).until(ec.url_contains("/fleets/"))
-    inspection_state["fleet_pk"] = firefox_driver.current_url.rstrip("/").rsplit("/", 1)[-1]
+    fleet_link = _wait(firefox_driver).until(
+        ec.presence_of_element_located(
+            (By.XPATH, "//a[contains(@href, '/fleets/') and normalize-space()='Open fleet']")
+        )
+    )
+    inspection_state["fleet_pk"] = fleet_link.get_attribute("href").rstrip("/").rsplit("/", 1)[-1]
 
 
 @given(parsers.parse('an inspection car "{car_name}" exists'))
@@ -102,7 +106,7 @@ def create_inspection_car(
 ):
     unique_name = _unique(car_name)
     inspection_state["car_name"] = unique_name
-    firefox_driver.get(_url("/cars/add/"))
+    firefox_driver.get(_url(f"/fleets/{inspection_state['fleet_pk']}/cars/add/"))
     _wait(firefox_driver).until(ec.presence_of_element_located((By.NAME, "make")))
     firefox_driver.find_element(By.NAME, "usual_name").send_keys(unique_name)
     firefox_driver.find_element(By.NAME, "make").send_keys("Toyota")

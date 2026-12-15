@@ -92,15 +92,20 @@ def create_fleet(firefox_driver: webdriver.Firefox, state: dict[str, str], fleet
     name_input = _wait(firefox_driver).until(ec.presence_of_element_located((By.NAME, "name")))
     name_input.send_keys(unique_name)
     firefox_driver.find_element(By.CSS_SELECTOR, '#main-content form button[type="submit"]').click()
-    _wait(firefox_driver).until(ec.url_contains("/fleets/"))
-    state["fleet_url"] = firefox_driver.current_url
+    fleet_link = _wait(firefox_driver).until(
+        ec.presence_of_element_located(
+            (By.XPATH, "//a[contains(@href, '/fleets/') and normalize-space()='Open fleet']")
+        )
+    )
+    state["fleet_url"] = fleet_link.get_attribute("href")
 
 
 @given(parsers.parse('a car "{car_name}" exists in "{fleet_name}"'))
 def create_car(firefox_driver: webdriver.Firefox, state: dict[str, str], car_name: str, fleet_name: str):
     unique_name = _unique(car_name)
     state["car_name"] = unique_name
-    firefox_driver.get(_url("/cars/add/"))
+    fleet_pk = state["fleet_url"].rstrip("/").rsplit("/", 1)[-1]
+    firefox_driver.get(_url(f"/fleets/{fleet_pk}/cars/add/"))
     _wait(firefox_driver).until(ec.presence_of_element_located((By.NAME, "make")))
     firefox_driver.find_element(By.NAME, "make").send_keys("Toyota")
     firefox_driver.find_element(By.NAME, "model").send_keys("Yaris")
