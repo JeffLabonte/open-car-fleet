@@ -11,7 +11,8 @@ from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import WebDriverWait
 
-from tests.e2e.conftest import sign_in_with_test_session
+from shop.models import Fleet
+from tests.e2e.conftest import ensure_test_user_is_mechanic, sign_in_with_test_session
 
 scenarios("features/inspections.feature")
 
@@ -72,8 +73,14 @@ def running_server_for_inspections():
 
 
 @given(parsers.parse('an inspection owner "{email}" is signed in'))
-def inspection_owner_signed_in(firefox_driver: webdriver.Firefox, inspection_state: dict[str, str], email: str):
+def inspection_owner_signed_in(
+    firefox_driver: webdriver.Firefox,
+    inspection_state: dict[str, str],
+    email: str,
+    django_db_blocker,
+):
     inspection_state["email"] = email
+    ensure_test_user_is_mechanic(email, django_db_blocker)
     sign_in_with_test_session(firefox_driver, email, "/fleets/add/")
     _wait(firefox_driver).until(ec.url_contains("/fleets/add/"))
 
@@ -83,6 +90,7 @@ def create_inspection_fleet(
     firefox_driver: webdriver.Firefox,
     inspection_state: dict[str, str],
     fleet_name: str,
+    django_db_blocker,
 ):
     unique_name = _unique(fleet_name)
     inspection_state["fleet_name"] = unique_name
@@ -90,8 +98,9 @@ def create_inspection_fleet(
     name_input = _wait(firefox_driver).until(ec.presence_of_element_located((By.NAME, "name")))
     name_input.send_keys(unique_name)
     firefox_driver.find_element(By.CSS_SELECTOR, '#main-content form button[type="submit"]').click()
-    _wait(firefox_driver).until(ec.url_contains("/fleets/"))
-    inspection_state["fleet_pk"] = firefox_driver.current_url.rstrip("/").rsplit("/", 1)[-1]
+    _wait(firefox_driver).until(ec.url_changes(_url("/fleets/add/")))
+    with django_db_blocker.unblock():
+        inspection_state["fleet_pk"] = str(Fleet.objects.get(name=unique_name).pk)
 
 
 @given(parsers.parse('an inspection car "{car_name}" exists'))
@@ -102,17 +111,13 @@ def create_inspection_car(
 ):
     unique_name = _unique(car_name)
     inspection_state["car_name"] = unique_name
-    firefox_driver.get(_url("/cars/add/"))
+    fleet_pk = inspection_state.get("fleet_pk", "")
+    firefox_driver.get(_url(f"/fleets/{fleet_pk}/cars/add/"))
     _wait(firefox_driver).until(ec.presence_of_element_located((By.NAME, "make")))
     firefox_driver.find_element(By.NAME, "usual_name").send_keys(unique_name)
     firefox_driver.find_element(By.NAME, "make").send_keys("Toyota")
     firefox_driver.find_element(By.NAME, "model").send_keys("Yaris")
     firefox_driver.find_element(By.NAME, "colour").send_keys("Blue")
-    fleet_select = firefox_driver.find_element(By.NAME, "fleet")
-    for option in fleet_select.find_elements(By.TAG_NAME, "option"):
-        if inspection_state["fleet_name"] in option.text:
-            option.click()
-            break
     firefox_driver.find_element(By.CSS_SELECTOR, '#main-content form button[type="submit"]').click()
     _wait(firefox_driver).until(ec.url_contains("/cars/"))
     inspection_state["car_url"] = firefox_driver.current_url
