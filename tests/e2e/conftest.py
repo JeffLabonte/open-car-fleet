@@ -6,6 +6,8 @@ from urllib.parse import urljoin
 
 from selenium import webdriver
 
+from shop.auth import sync_hanko_user
+
 
 def base_url() -> str:
     """Return the base URL of the running application server."""
@@ -15,6 +17,20 @@ def base_url() -> str:
 def e2e_url(path: str) -> str:
     """Build an absolute URL from a path."""
     return urljoin(base_url(), path)
+
+
+def ensure_test_user_is_mechanic(email: str, blocker) -> None:
+    """Provision the mechanic capability required by fleet-management flows."""
+    with blocker.unblock():
+        user = sync_hanko_user(
+            hanko_id=f"e2e-{email}",
+            email=email,
+            username=email.split("@")[0],
+            provider="local",
+        )
+        if not user.is_mechanic:
+            user.is_mechanic = True
+            user.save(update_fields=["is_mechanic"])
 
 
 def sign_in_with_test_session(
