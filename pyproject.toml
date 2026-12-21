@@ -29,7 +29,7 @@ pytest-cov = ">=7.0.0,<8.0.0"
 pytest-bdd = ">=9.0.1,<10.0.0"
 pytest-django = ">=4.11.0,<5.0.0"
 pytest-env = ">=1.10.0,<2.0.0"
-pytest-xdist = ">=3.8.0,<4.0.0"
+pytest-xdist = ">=3.9.0,<4.0.0"
 codecov-cli = "^11.3.2"
 
 [tool.poetry.group.e2e]
