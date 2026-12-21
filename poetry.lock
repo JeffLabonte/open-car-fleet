@@ -635,7 +635,7 @@ version = "4.3.0"
 description = "A platform independent file lock."
 optional = false
 python-versions = ">=3.11"
-groups = ["dev", "lint"]
+groups = ["lint"]
 files = [
     {file = "filelock-4.3.0-py3-none-any.whl", hash = "sha256:f933f39f7e01249a4a49b9abab30edc6d4b874624c3de5dd0b0d137aa8adb979"},
     {file = "filelock-4.3.0.tar.gz", hash = "sha256:143407310acf479e82d88068e3b9a6486f45fb410c0ed8729fe7359eaabeb6f1"},
@@ -1323,14 +1323,14 @@ docs = ["sphinx", "sphinx-rtd-theme"]
 
 [[package]]
 name = "pytest-env"
-version = "1.10.0"
+version = "1.11.2"
 description = "Set environment variables for pytest sessions."
 optional = false
 python-versions = ">=3.11"
 groups = ["test"]
 files = [
-    {file = "pytest_env-1.10.0-py3-none-any.whl", hash = "sha256:89d59cd294511eaec60d4586c80ce0670d1bdb719f5f22fc9855a8ab24324a6e"},
-    {file = "pytest_env-1.10.0.tar.gz", hash = "sha256:6c91d02b954d34b18c8868d0535443eaf3c4987ecaa9c6f5a3e1050895545bb3"},
+    {file = "pytest_env-1.11.2-py3-none-any.whl", hash = "sha256:5f39891c1778f3e422df1585c93a6e7e7efed87007afa4a01b32e0a3b7c64bd5"},
+    {file = "pytest_env-1.11.2.tar.gz", hash = "sha256:c5f77ab5512351059ab8d49e163e13207ca31bb36355a07ae590cc813fdbe0ba"},
 ]
 
 [package.dependencies]
@@ -1916,4 +1916,4 @@ h11 = ">=0.16.0,<1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "b669503ac0bf81bf22626cb478e0c45047e282c20f38505c3faebc4a27258f79"
+content-hash = "de2b1fb57723d98f38baafd8ce3c5639c157401335669fb6981bdb5218c6faee"
