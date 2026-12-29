@@ -1,0 +1,3 @@
+[allowlist]
+description = "Security log reason labels are not credentials."
+regexes = ['hanko_auth_failed:']
