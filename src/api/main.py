@@ -105,12 +105,11 @@ def fleets(user: CurrentUser) -> list[Fleet]:
     tags=["cars"],
 )
 def fleet_cars(fleet_id: UUID, user: CurrentUser) -> list[Car]:
-    fleet = fleets_for_user(user).filter(pk=fleet_id).first()
-    if fleet is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "fleet_not_found", "message": "Fleet not found."},
-        )
+    fleet = _visible_or_not_found(
+        fleets_for_user(user).filter(pk=fleet_id),
+        code="fleet_not_found",
+        message="Fleet not found.",
+    )
     return list(cars_for_user(user).filter(fleet=fleet).order_by("usual_name"))
 
 
@@ -126,6 +125,13 @@ def _form_error(form: object) -> HTTPException:
     )
 
 
+def _visible_or_not_found(queryset: object, *, code: str, message: str) -> object:
+    instance = queryset.first()
+    if instance is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": code, "message": message})
+    return instance
+
+
 @app.get(
     "/api/v1/fleets/{fleet_id}",
     response_model=FleetResponse,
@@ -133,10 +139,11 @@ def _form_error(form: object) -> HTTPException:
     tags=["fleets"],
 )
 def fleet_detail(fleet_id: UUID, user: CurrentUser) -> Fleet:
-    fleet = fleets_for_user(user).filter(pk=fleet_id).first()
-    if fleet is None:
-        raise HTTPException(status_code=404, detail={"code": "fleet_not_found", "message": "Fleet not found."})
-    return fleet
+    return _visible_or_not_found(
+        fleets_for_user(user).filter(pk=fleet_id),
+        code="fleet_not_found",
+        message="Fleet not found.",
+    )
 
 
 @app.post(
@@ -169,9 +176,11 @@ def fleet_create(payload: FleetWrite, user: CurrentUser) -> Fleet:
     tags=["fleets"],
 )
 def fleet_update(fleet_id: UUID, payload: FleetWrite, user: CurrentUser) -> Fleet:
-    fleet = fleets_for_user(user).filter(pk=fleet_id).first()
-    if fleet is None:
-        raise HTTPException(status_code=404, detail={"code": "fleet_not_found", "message": "Fleet not found."})
+    fleet = _visible_or_not_found(
+        fleets_for_user(user).filter(pk=fleet_id),
+        code="fleet_not_found",
+        message="Fleet not found.",
+    )
     if not FleetSharingPermissions(user, fleet).can_manage_members:
         raise PermissionDenied("The user cannot edit this fleet.")
     values = {"name": fleet.name, "description": fleet.description}
@@ -189,10 +198,11 @@ def fleet_update(fleet_id: UUID, payload: FleetWrite, user: CurrentUser) -> Flee
     tags=["cars"],
 )
 def car_detail(car_id: UUID, user: CurrentUser) -> Car:
-    car = cars_for_user(user).filter(pk=car_id).first()
-    if car is None:
-        raise HTTPException(status_code=404, detail={"code": "car_not_found", "message": "Car not found."})
-    return car
+    return _visible_or_not_found(
+        cars_for_user(user).filter(pk=car_id),
+        code="car_not_found",
+        message="Car not found.",
+    )
 
 
 @app.post(
@@ -203,9 +213,11 @@ def car_detail(car_id: UUID, user: CurrentUser) -> Car:
     tags=["cars"],
 )
 def car_create(fleet_id: UUID, payload: CarWrite, user: CurrentUser) -> Car:
-    fleet = fleets_for_user(user).filter(pk=fleet_id).first()
-    if fleet is None:
-        raise HTTPException(status_code=404, detail={"code": "fleet_not_found", "message": "Fleet not found."})
+    fleet = _visible_or_not_found(
+        fleets_for_user(user).filter(pk=fleet_id),
+        code="fleet_not_found",
+        message="Fleet not found.",
+    )
     require_fleet_access(user, fleet, write=True)
     form = CarForm(payload.model_dump(exclude_unset=True), user=user, fleet=fleet)
     if not form.is_valid():
@@ -220,9 +232,11 @@ def car_create(fleet_id: UUID, payload: CarWrite, user: CurrentUser) -> Car:
     tags=["cars"],
 )
 def car_update(car_id: UUID, payload: CarWrite, user: CurrentUser) -> Car:
-    car = cars_for_user(user).select_related("fleet").filter(pk=car_id).first()
-    if car is None:
-        raise HTTPException(status_code=404, detail={"code": "car_not_found", "message": "Car not found."})
+    car = _visible_or_not_found(
+        cars_for_user(user).select_related("fleet").filter(pk=car_id),
+        code="car_not_found",
+        message="Car not found.",
+    )
     require_car_access(user, car, write=True)
     values = {
         field: getattr(car, field)
