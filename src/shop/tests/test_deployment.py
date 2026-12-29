@@ -159,10 +159,30 @@ class TestDeploymentHardening(TestCase):
         self.assertIn("media_volume:/app/src/media", compose)
         self.assertIn("driver: json-file", compose)
 
+    def test_compose_healthchecks_wait_for_dependencies(self):
+        compose = (REPO_ROOT / "docker-compose.yml").read_text()
+
+        self.assertIn("condition: service_healthy", compose)
+        self.assertIn("urlopen('http://127.0.0.1:8001/health/ready'", compose)
+        self.assertIn("urlopen('http://127.0.0.1:8000/health/ready/'", compose)
+        self.assertIn('test: ["CMD", "python", "manage.py", "healthcheck_worker"]', compose)
+
+    def test_nginx_delivery_image_runs_unprivileged_on_internal_port(self):
+        dockerfile = (REPO_ROOT / "Dockerfile").read_text()
+        nginx = (REPO_ROOT / "docker" / "nginx.conf").read_text()
+        compose = (REPO_ROOT / "docker-compose.prod.yml").read_text()
+
+        self.assertIn("USER nginx", dockerfile)
+        self.assertIn("EXPOSE 8080", dockerfile)
+        self.assertIn("pid /tmp/nginx.pid;", nginx)
+        self.assertIn("listen 8080;", nginx)
+        self.assertIn('"127.0.0.1:8000:8080"', compose)
+        self.assertIn("try_files $uri $uri/ /index.html;", nginx)
+
     def test_production_keeps_react_loopback_binding_and_migrates_with_django(self):
         compose = (REPO_ROOT / "docker-compose.prod.yml").read_text()
         ansible = (REPO_ROOT / "ansible/roles/deploy/tasks/main.yml").read_text()
-        self.assertIn('"127.0.0.1:8000:80"', compose)
+        self.assertIn('"127.0.0.1:8000:8080"', compose)
         self.assertIn("run --rm django", ansible)
         self.assertIn("exec -T django", ansible)
 

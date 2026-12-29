@@ -121,7 +121,7 @@ services:
       django:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8080:8080"
     networks:
       - open-car-fleet-network
     logging: *default-logging
