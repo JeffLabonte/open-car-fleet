@@ -27,6 +27,7 @@ main { max-width: 70rem; margin: 0 auto; padding: 3rem 5vw; }
 .resource-list { list-style: none; padding: 0; display: grid; gap: .75rem; }
 .resource-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem; border: 1px solid #c9d6db; border-radius: .35rem; }
 .resource-list span { opacity: .75; }
+.maintenance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
 .form-card { display: grid; gap: .75rem; margin: 1rem 0; padding: 1rem; border: 1px solid #c9d6db; border-radius: .35rem; }
 .form-card label { display: grid; gap: .25rem; }
 .form-card input, .form-card textarea { padding: .5rem; border: 1px solid #9fb2ba; border-radius: .25rem; font: inherit; }
@@ -38,4 +39,4 @@ dt { font-weight: 700; }
 .skip-link { position: absolute; left: 1rem; top: -4rem; padding: .5rem; background: white; color: #123b52; }
 .skip-link:focus { top: 1rem; z-index: 1; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-@media (max-width: 40rem) { .app-header { flex-wrap: wrap; } .app-nav { order: 3; flex-basis: 100%; } }
+@media (max-width: 40rem) { .app-header { flex-wrap: wrap; } .app-nav { order: 3; flex-basis: 100%; } .maintenance-grid { grid-template-columns: 1fr; } }

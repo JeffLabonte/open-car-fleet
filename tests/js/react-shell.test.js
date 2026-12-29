@@ -19,3 +19,10 @@ test('translates the fleet and car migration slice labels', () => {
   assert.equal(translate('addFleet'), 'Ajouter une flotte');
   assert.equal(translate('addCar'), 'Ajouter un véhicule');
 });
+
+test('translates maintenance migration labels', () => {
+  const translate = createTranslator('fr-CA');
+  assert.equal(translate('workJobs'), 'Travaux');
+  assert.equal(translate('documents'), 'Documents');
+  assert.equal(translate('saveDraft'), 'Enregistrer le brouillon');
+});

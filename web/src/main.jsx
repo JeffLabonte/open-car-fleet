@@ -123,12 +123,72 @@ function FleetPage() {
   </section>;
 }
 
+function MaintenancePanel({ carId }) {
+  const t = useTranslation();
+  const jobs = useApi(`/api/v1/cars/${carId}/work-jobs`);
+  const reports = useApi(`/api/v1/cars/${carId}/reports`);
+  const inspections = useApi(`/api/v1/cars/${carId}/inspections`);
+  const documents = useApi(`/api/v1/cars/${carId}/documents`);
+  const [draft, setDraft] = useState(null);
+  const [error, setError] = useState(null);
+  const create = async (path, body, reload) => {
+    try {
+      await requestJson(`/api/v1/cars/${carId}/${path}`, { method: 'POST', body: JSON.stringify(body) });
+      reload();
+      setDraft(null);
+    } catch (requestError) { setError(requestError.message); }
+  };
+  if ([jobs, reports, inspections, documents].some((resource) => resource.loading)) return <LoadingState label={t('loading')} />;
+  if ([jobs, reports, inspections, documents].some((resource) => resource.error)) return <ErrorState message={t('unavailable')} retry={() => [jobs, reports, inspections, documents].forEach((resource) => resource.reload())} />;
+  return <section aria-labelledby="maintenance-heading">
+    <div className="section-heading"><h2 id="maintenance-heading">{t('maintenance')}</h2><div>
+      <button type="button" onClick={() => setDraft('job')}>{t('workJobs')} +</button>{' '}
+      <button type="button" onClick={() => setDraft('report')}>{t('reports')} +</button>{' '}
+      <button type="button" onClick={() => setDraft('inspection')}>{t('inspections')} +</button>{' '}
+      <button type="button" onClick={() => setDraft('document')}>{t('documents')} +</button>
+    </div></div>
+    {error && <p role="alert">{error}</p>}
+    {draft === 'job' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); create('work-jobs', { title: form.get('title'), notes: form.get('notes'), status: 'pending', urgency: 'ahead', required_items: [] }, jobs.reload); }}>
+      <label>{t('title')}<input name="title" required /></label><label>{t('notes')}<textarea name="notes" /></label><button className="button" type="submit">{t('save')}</button>
+    </form>}
+    {draft === 'report' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); create('reports', { job_name: form.get('title'), date_done: new Date().toISOString().slice(0, 10), note: form.get('notes') }, reports.reload); }}>
+      <label>{t('title')}<input name="title" required /></label><label>{t('notes')}<textarea name="notes" /></label><button className="button" type="submit">{t('save')}</button>
+    </form>}
+    {draft === 'document' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); create('documents', { title: form.get('title'), content: form.get('notes') }, documents.reload); }}>
+      <label>{t('title')}<input name="title" required /></label><label>{t('notes')}<textarea name="notes" /></label><button className="button" type="submit">{t('save')}</button>
+    </form>}
+    {draft === 'inspection' && <InspectionDraft carId={carId} onSaved={() => { inspections.reload(); setDraft(null); }} />}
+    <div className="maintenance-grid">
+      <ResourceGroup title={t('workJobs')} items={jobs.data} empty={t('noMaintenance')} render={(item) => <><strong>{item.title}</strong><span>{item.status}</span></>} />
+      <ResourceGroup title={t('reports')} items={reports.data} empty={t('noMaintenance')} render={(item) => <><strong>{item.job_name}</strong><span>{item.date_done}</span></>} />
+      <ResourceGroup title={t('inspections')} items={inspections.data} empty={t('noInspections')} render={(item) => <><strong>{item.is_draft ? t('saveDraft') : t('finalize')}</strong><span>{item.notes || '—'}</span></>} />
+      <ResourceGroup title={t('documents')} items={documents.data} empty={t('noDocuments')} render={(item) => <><strong>{item.title}</strong><span>{item.content || '—'}</span></>} />
+    </div>
+  </section>;
+}
+
+function ResourceGroup({ title, items, empty, render }) {
+  return <section className="page-card"><h3>{title}</h3>{!items.length ? <p>{empty}</p> : <ul className="resource-list">{items.map((item) => <li key={item.id}>{render(item)}</li>)}</ul>}</section>;
+}
+
+function InspectionDraft({ carId, onSaved }) {
+  const t = useTranslation(); const [inspection, setInspection] = useState(null); const [notes, setNotes] = useState(''); const [error, setError] = useState(null);
+  useEffect(() => { requestJson(`/api/v1/cars/${carId}/inspections`, { method: 'POST', body: JSON.stringify({ notes: '', enabled_categories: [] }) }).then((value) => { setInspection(value); setNotes(value.notes); }).catch((requestError) => setError(requestError.message)); }, [carId]);
+  useEffect(() => { if (!inspection) return undefined; const timer = setTimeout(() => requestJson(`/api/v1/inspections/${inspection.id}`, { method: 'PATCH', body: JSON.stringify({ notes }) }).catch((requestError) => setError(requestError.message)), 500); return () => clearTimeout(timer); }, [inspection, notes]);
+  if (error) return <p role="alert">{error}</p>;
+  if (!inspection) return <LoadingState label={t('loading')} />;
+  return <form className="form-card" onSubmit={(event) => { event.preventDefault(); requestJson(`/api/v1/inspections/${inspection.id}/finalize`, { method: 'POST', body: JSON.stringify({ notes }) }).then(onSaved).catch((requestError) => setError(requestError.message)); }}>
+    <label>{t('notes')}<textarea value={notes} onChange={(event) => setNotes(event.target.value)} /></label><button className="button" type="submit">{t('finalize')}</button>
+  </form>;
+}
+
 function CarPage() {
   const t = useTranslation(); const { carId } = useParams(); const car = useApi(`/api/v1/cars/${carId}`); const [editing, setEditing] = useState(false); const navigate = useNavigate();
   if (car.loading) return <LoadingState label={t('loading')} />;
   if (car.error) return <ErrorState message={t('unavailable')} retry={car.reload} />;
   return <section className="page-card"><p className="eyebrow">{t('cars')}</p><h1>{car.data.usual_name || car.data.make}</h1><dl><dt>{t('make')}</dt><dd>{car.data.make}</dd><dt>{t('model')}</dt><dd>{car.data.model}</dd><dt>{t('vin')}</dt><dd>{car.data.vin || '—'}</dd><dt>{t('licensePlate')}</dt><dd>{car.data.license_plate || '—'}</dd></dl><button type="button" onClick={() => setEditing(true)}>{t('edit')}</button>
     {editing && <CarForm car={car.data} onSaved={() => { setEditing(false); car.reload(); }} onCancel={() => setEditing(false)} />}
+    <MaintenancePanel carId={carId} />
     <p><Link to={`/fleets/${car.data.fleet_id}`}>{t('fleet')}</Link> · <button type="button" onClick={() => navigate(-1)}>{t('cancel')}</button></p>
   </section>;
 }

@@ -38,6 +38,15 @@ intentionally retained as the rollback path. Feature parity beyond these
 resources, deployment serving, and traffic cutover require later migration
 issues and their rollback gates.
 
+The maintenance slice extends this boundary with fleet-scoped work jobs,
+reports, inspections, and car documents. FastAPI delegates validation and
+authorization to the existing Django forms, domain services, and fleet
+permission helpers. Inspection drafts are persisted through the API and
+autosaved by the React car page; finalization uses strict point validation.
+Unified attachments are staged through FastAPI, claimed by the parent service,
+and still served only by Django's permission-checked media view. Legacy Django
+routes remain available for rollback and are not removed by this slice.
+
 ## Accessibility baseline
 
 The shell includes a keyboard-visible skip link, semantic landmarks, labelled

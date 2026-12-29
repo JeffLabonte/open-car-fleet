@@ -7,6 +7,8 @@ from api.main import app
 from shop.auth import HankoAuthenticationError
 from shop.models.car import Car
 from shop.models.fleet import Fleet, FleetMembership
+from shop.models.inspection import Inspection
+from shop.models.job import WorkJob
 from shop.models.user import ShopUser
 
 
@@ -257,6 +259,73 @@ class APITests(TransactionTestCase):
         )
         self.assertEqual(car_response.status_code, 422)
         self.assertEqual(car_response.json()["error"]["code"], "validation_error")
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_maintenance_and_document_resources_are_scoped_and_write_through_forms(self, _validate):
+        headers = {"Authorization": "Bearer valid-token"}
+        job = self.api_client.post(
+            f"/api/v1/cars/{self.car.pk}/work-jobs",
+            json={"title": "Replace brakes", "required_items": ["pads", "rotors"]},
+            headers=headers,
+        )
+        self.assertEqual(job.status_code, 201)
+        self.assertEqual(job.json()["required_items"], ["pads", "rotors"])
+        self.assertEqual(WorkJob.objects.get(pk=job.json()["id"]).car_id, self.car.pk)
+
+        document = self.api_client.post(
+            f"/api/v1/cars/{self.car.pk}/documents",
+            json={"title": "Warranty", "content": "Keep receipt"},
+            headers=headers,
+        )
+        self.assertEqual(document.status_code, 201)
+        self.assertEqual(document.json()["title"], "Warranty")
+        self.assertEqual(self.api_client.get(f"/api/v1/cars/{self.car.pk}/documents", headers=headers).status_code, 200)
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_inspection_create_autosaves_and_finalizes(self, _validate):
+        headers = {"Authorization": "Bearer valid-token"}
+        created = self.api_client.post(
+            f"/api/v1/cars/{self.car.pk}/inspections",
+            json={"notes": "Initial walkaround"},
+            headers=headers,
+        )
+        self.assertEqual(created.status_code, 201)
+        inspection_id = created.json()["id"]
+        self.assertTrue(Inspection.objects.get(pk=inspection_id).is_draft)
+
+        saved = self.api_client.patch(
+            f"/api/v1/inspections/{inspection_id}",
+            json={"notes": "Autosaved notes"},
+            headers=headers,
+        )
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(saved.json()["notes"], "Autosaved notes")
+
+        finalized = self.api_client.post(
+            f"/api/v1/inspections/{inspection_id}/finalize",
+            json={"notes": "Final findings"},
+            headers=headers,
+        )
+        self.assertEqual(finalized.status_code, 200)
+        self.assertFalse(finalized.json()["is_draft"])
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_staged_attachment_reuses_validation_and_does_not_publish_media(self, _validate):
+        headers = {"Authorization": "Bearer valid-token"}
+        invalid = self.api_client.post(
+            "/api/v1/attachments/staged",
+            files={"file": ("payload.exe", b"MZnot-an-allowed-upload", "application/octet-stream")},
+            headers=headers,
+        )
+        self.assertEqual(invalid.status_code, 422)
+
+        valid = self.api_client.post(
+            "/api/v1/attachments/staged",
+            files={"file": ("brakes.pdf", b"%PDF-1.7\n", "application/pdf")},
+            headers=headers,
+        )
+        self.assertEqual(valid.status_code, 201)
+        self.assertIsNone(valid.json()["file_url"])
 
     @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
     def test_viewer_cannot_write_fleet_or_car(self, _validate):
