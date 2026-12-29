@@ -110,7 +110,20 @@ compose-config:
 	docker compose config
 
 validate-deployment:
-	docker compose config --quiet
+	@set -eu; \
+	created=''; \
+	cleanup() { for file in $$created; do rm -f "$$file"; done; }; \
+	trap cleanup EXIT INT TERM; \
+	if [ ! -f src/.env ]; then cp src/.env.template src/.env; created="src/.env"; fi; \
+	if [ ! -f src/.env.database ]; then \
+		grep '^POSTGRES_' src/.env > src/.env.database; \
+		created="$$created src/.env.database"; \
+	fi; \
+	if [ ! -f src/.env.monitoring ]; then \
+		grep -E '^(GRAFANA_ADMIN_PASSWORD|GRAFANA_ROOT_URL)=' src/.env > src/.env.monitoring; \
+		created="$$created src/.env.monitoring"; \
+	fi; \
+	docker compose config --quiet; \
 	docker compose -f docker-compose.prod.yml config --quiet
 
 compose-up:

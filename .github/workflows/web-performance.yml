@@ -34,6 +34,6 @@ jobs:
       - run: "python3 -m pip install --no-cache-dir --only-binary :all: poetry==2.5.1"
       - run: "poetry config installer.only-binary :all:"
       - run: poetry install --no-interaction --no-ansi --no-root
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run lhci
