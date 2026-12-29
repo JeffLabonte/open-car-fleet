@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from shop.metrics import record_policy_violation, record_web_vital
+from shop.metrics import record_external_call, record_policy_violation, record_web_vital
 
 
 class MetricsEndpointTests(TestCase):
@@ -54,3 +54,8 @@ class MetricsEndpointTests(TestCase):
         self.assertEqual(response.status_code, 400)
         with self.assertRaises(ValueError):
             record_web_vital("LCP", 601, "desktop")
+
+    def test_external_call_metrics_reject_unbounded_labels(self):
+        record_external_call("mailersend", "fleet_invitation", "success", 0.2)
+        with self.assertRaises(ValueError):
+            record_external_call("mailersend", "email@example.com", "success", 0.2)

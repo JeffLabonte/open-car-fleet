@@ -44,6 +44,18 @@ POLICY_VIOLATIONS = Counter(
     ["service", "environment", "policy", "release"],
     registry=metrics_registry,
 )
+EXTERNAL_CALLS = Counter(
+    "open_car_fleet_external_calls_total",
+    "External calls grouped by provider and feature.",
+    ["provider", "feature", "outcome"],
+    registry=metrics_registry,
+)
+EXTERNAL_CALL_DURATION = Histogram(
+    "open_car_fleet_external_call_duration_seconds",
+    "External call duration grouped by provider and feature.",
+    ["provider", "feature", "outcome"],
+    registry=metrics_registry,
+)
 WEB_VITALS = Histogram(
     "open_car_fleet_web_vital_seconds",
     "Browser Web Vital observations in seconds.",
@@ -105,6 +117,24 @@ def record_policy_violation(policy: str) -> None:
         policy=policy,
         release=RELEASE,
     ).inc()
+
+
+def record_external_call(provider: str, feature: str, outcome: str, duration: float) -> None:
+    allowed = {"success", "error"}
+    if (
+        not provider.isascii()
+        or not provider.replace("_", "").isalnum()
+        or len(provider) > 32
+        or not feature.isascii()
+        or not feature.replace("_", "").isalnum()
+        or len(feature) > 64
+        or outcome not in allowed
+        or duration < 0
+    ):
+        raise ValueError("invalid external call metric")
+    labels = {"provider": provider, "feature": feature, "outcome": outcome}
+    EXTERNAL_CALLS.labels(**labels).inc()
+    EXTERNAL_CALL_DURATION.labels(**labels).observe(duration)
 
 
 def record_web_vital(metric: str, value: float, device_class: str) -> None:

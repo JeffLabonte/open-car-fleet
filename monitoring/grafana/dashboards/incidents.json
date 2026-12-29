@@ -1,0 +1,40 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [{"expr": "open_car_fleet_incident_mttd_seconds", "legendFormat": "{{service}}", "refId": "A"}, {"expr": "open_car_fleet_incident_mttr_seconds", "legendFormat": "{{service}} MTTR", "refId": "B"}],
+      "title": "Incident detection and recovery",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "targets": [{"expr": "open_car_fleet_incident_recurrence_rate", "legendFormat": "{{service}}", "refId": "A"}],
+      "title": "Incident recurrence rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 3,
+      "targets": [{"expr": "open_car_fleet_incident_error_budget_impact_seconds", "legendFormat": "{{service}}", "refId": "A"}],
+      "title": "Incident error-budget impact",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["open-car-fleet", "incidents", "privacy-safe"],
+  "templating": {"list": []},
+  "time": {"from": "now-30d", "to": "now"},
+  "title": "Open Car Fleet - Incidents",
+  "uid": "open-car-fleet-incidents",
+  "version": 1
+}

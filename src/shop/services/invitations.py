@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
@@ -8,6 +9,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 
+from shop.metrics import record_external_call
 from shop.models.fleet import Fleet, FleetInvitation
 
 
@@ -78,10 +80,17 @@ def send_fleet_invitation_email(
     accept_base_url: str,
 ) -> int:
     """Send the invitation email and return the number of messages sent."""
-    return invitation.send_invitation_email(
-        accept_base_url=accept_base_url,
-        sender_email=getattr(settings, "DEFAULT_FROM_EMAIL", None),
-    )
+    started = time.perf_counter()
+    try:
+        result = invitation.send_invitation_email(
+            accept_base_url=accept_base_url,
+            sender_email=getattr(settings, "DEFAULT_FROM_EMAIL", None),
+        )
+    except Exception:
+        record_external_call("mailersend", "fleet_invitation", "error", time.perf_counter() - started)
+        raise
+    record_external_call("mailersend", "fleet_invitation", "success", time.perf_counter() - started)
+    return result
 
 
 def invite_to_fleet(
