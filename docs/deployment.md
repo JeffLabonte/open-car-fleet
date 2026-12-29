@@ -83,11 +83,88 @@ make ansible-ping
 make ansible-deploy
 ```
 
-The playbook installs Docker, syncs the project source, uploads the env file, validates the Compose graph, takes safety snapshots when an existing release is running, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, waits for every service health check, fixes media ownership, and configures hourly backups. The default route state is the auditable shadow configuration. Promote only after the [cutover gates](operations/cutover.md) pass by selecting `WEB_CUTOVER_MODE=react` and `WEB_NGINX_CONFIG=nginx.conf.react`; rollback selects `WEB_CUTOVER_MODE=django` and `WEB_NGINX_CONFIG=nginx.conf.rollback`. Keep Django running in both states.
+The playbook installs Docker, syncs the project source, uploads the env file, validates the Compose graph, takes safety snapshots when an existing release is running, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, waits for every service health check, fixes media ownership, and configures hourly backups. The application binding remains loopback-only; public HTTPS access is configured separately as described below. The default route state is the auditable shadow configuration. Promote only after the [cutover gates](operations/cutover.md) pass by selecting `WEB_CUTOVER_MODE=react` and `WEB_NGINX_CONFIG=nginx.conf.react`; rollback selects `WEB_CUTOVER_MODE=django` and `WEB_NGINX_CONFIG=nginx.conf.rollback`. Keep Django running in both states.
 
 > **Database secrets:** `docker-compose.prod.yml` mounts a dedicated `src/.env.database` file into the Postgres container. Ansible generates this file on the server from `src/.env` during deploy, so it contains only `POSTGRES_*` variables and the password always matches the application containers.
 >
 > **Reverse proxy:** Production deploys are behind Tailscale HTTPS. `prepare-env.sh` sets `DJANGO_TRUSTED_PROXY=True` by default so Django trusts `X-Forwarded-Proto` and `SECURE_SSL_REDIRECT` does not create a redirect loop. If you disable the proxy, set `DJANGO_TRUSTED_PROXY=False` and `SECURE_SSL_REDIRECT=False`.
+
+## Public frontend and Android telemetry
+
+Telemetry uses the frontend's existing HTTPS URL and ports. A phone without
+Tailscale can reach this application through **Tailscale Funnel**; the
+frontend becomes public too, while Hanko and revocable device authentication
+remain mandatory for protected data. Funnel exposes an entire listener, not
+only a telemetry path. Never enable it on a listener hosting monitoring.
+
+In the private deployment inventory, set:
+
+```yaml
+public_application: true
+application_hostname: <application-tailnet-hostname>
+application_url: https://<application-tailnet-hostname>/
+```
+
+Keep any Grafana/Prometheus/Alertmanager URLs on a separate private listener or
+node. Inspect `tailscale serve status --json` before changing configuration.
+The approved public listener has only `/` proxied to
+`http://127.0.0.1:8000`. If it is not already configured, an authorized
+operator can run `tailscale funnel --bg 8000` after confirming that no private
+routes share port 443 and the tailnet permits Funnel. Do not reset an existing
+Serve configuration or change the frontend ports. The deploy role checks this
+topology with `scripts/check-application-funnel.py`.
+
+Production Compose already includes FastAPI on the internal Docker network.
+The web gateway forwards `/api/` to it; do not publish port 8001. API, Redis
+and PostgreSQL stay internal; the gateway's published port remains loopback.
+The gateway rejects public metrics/monitoring routes and restricts detailed
+readiness to local health checks in all three cutover configurations.
+Prometheus continues scraping Django's
+internal `/metrics` directly. Do not expose monitoring via Funnel: the
+monitoring-host `check-monitoring-exposure.sh --check-tailscale` remains
+intentionally strict and should not be run against a public application node
+as a substitute for checking its route isolation.
+
+Deploy with the established Ansible/Vault environment and safety backups,
+then verify through the actual trusted HTTPS URL:
+
+For a legacy Django-only deployment, inspect the running database's
+`SHOW data_directory` and Docker mounts before replacing infrastructure.
+Some old containers have live data in an anonymous child volume even though
+a named volume is mounted at its parent. Pin that existing data volume in
+the server's protected root `.env` using `POSTGRES_DATA_VOLUME=<volume-name>`
+and `POSTGRES_DATA_VOLUME_EXTERNAL=true`. Never assume the parent named
+volume contains the database, or recreate PostgreSQL against an empty volume.
+Keep the PostgreSQL major version unchanged.
+
+When an existing monitoring installation is managed separately, do not start
+another monitoring stack or generate replacement Grafana credentials. The
+application-only rollout can build `docker-compose.prod.yml`, migrate through
+a disposable Django container, and use `up -d --no-deps django api worker web`
+to preserve the running database/cache and their volumes. Take database,
+media, source and immutable image rollback snapshots first. Ansible's normal
+combined stack remains the path for installations managed by its monitoring
+overlay.
+
+```bash
+scripts/post-deploy-smoke.sh \
+  --base-url https://<application-tailnet-hostname>/ \
+  --public-application
+```
+
+This checks public login/static delivery, device-authentication JSON/401 and
+rejection of monitoring routes. Do not use `curl -k` or disable certificate
+verification. From a phone outside the tailnet, upload a disposable trip and
+point batch using a newly issued token, retry them, and verify the trip UI;
+then revoke the token. Keep the token out of shell arguments, URLs, logs and
+screenshots. Configure it through the web profile/open-car-hud settings.
+
+Disable telemetry access logs and preserve `Cache-Control: no-store` through
+any additional proxy. No location/request bodies or device tokens should be
+sent to analytics or logs. See the [telemetry contract](specifications/telemetry-api-contract.md)
+for retention and map privacy. Roll back images/gateway configuration using
+the existing release/snapshot procedure; the additive telemetry tables can
+remain during an application rollback without modifying car mileage.
 
 ## Monitoring network and Tailscale access
 

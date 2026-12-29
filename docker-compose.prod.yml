@@ -53,7 +53,7 @@ services:
       dockerfile: Dockerfile
       target: api
     working_dir: /app/src
-    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8001", "--no-access-log"]
     environment:
       PYTHONPATH: /app/src
       POSTGRES_HOST: db
@@ -107,7 +107,7 @@ services:
     networks:
       - open-car-fleet-network
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready/', timeout=2)"]
+      test: ["CMD", "python", "-c", "import os; from urllib.request import Request, urlopen; host=(os.environ.get('DJANGO_ALLOWED_HOSTS', '').strip() or '127.0.0.1').split()[0].lstrip('.'); urlopen(Request('http://127.0.0.1:8000/health/ready/', headers={'Host': host, 'X-Forwarded-Proto': 'https'}), timeout=2)"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -138,7 +138,7 @@ services:
     networks:
       - open-car-fleet-network
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health/ready/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health/live"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -188,6 +188,8 @@ services:
 
 volumes:
   postgres_data:
+    name: ${POSTGRES_DATA_VOLUME:-open-car-fleet_postgres_data}
+    external: ${POSTGRES_DATA_VOLUME_EXTERNAL:-false}
   media_volume:
   cache_data:
 

@@ -10,5 +10,9 @@ all:
           app_dir: /opt/open-car-fleet
           env_file: ./src/.env.production
           monitoring_url: https://<monitoring-tailnet-hostname>/
+          # Public app only; monitoring must use a different private listener/host.
+          public_application: false
+          application_url: https://<application-tailnet-hostname>/
+          application_hostname: <application-tailnet-hostname>
       vars:
         ansible_python_interpreter: /usr/bin/python3

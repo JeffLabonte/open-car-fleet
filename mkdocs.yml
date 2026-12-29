@@ -70,6 +70,7 @@ nav:
       - React web shell: architecture/react-web-shell.md
   - Specifications:
       - API contract index: specifications/api-contracts.md
+      - Vehicle telemetry API v1: specifications/telemetry-api-contract.md
       - Worker job contract: specifications/worker-api-contract.md
   - Reference:
       - Branding: branding.md

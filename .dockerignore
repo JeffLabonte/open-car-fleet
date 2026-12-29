@@ -15,6 +15,9 @@ __pycache__
 *.env.*
 src/.env
 src/.env.production
+src/.env.*
+node_modules/
+web/dist/
 db.sqlite3
 db.sqlite3-journal
 media/

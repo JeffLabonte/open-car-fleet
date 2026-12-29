@@ -27,6 +27,11 @@ def current_user(request: Request) -> ShopUser:
     """Validate Hanko and bind the external identity to a local active user."""
     try:
         session_token, from_cookie = _session_token(request)
+        if session_token.startswith("ocfd_"):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "invalid_authentication", "message": "Device tokens are valid only for telemetry."},
+            )
         if from_cookie and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
             csrf_cookie = request.cookies.get("csrftoken", "")
             csrf_header = request.headers.get("x-csrftoken", "")

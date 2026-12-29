@@ -256,10 +256,23 @@ jobs:
       - name: Install test dependencies
         run: poetry install --no-interaction --no-ansi --no-root --with test # NOSONAR: installer.only-binary=:all: blocks source builds
 
-      - name: Test concurrent staged-upload quota
+      - name: Test concurrent staged uploads and telemetry
         run: >-
           poetry run pytest
           -o DJANGO_SETTINGS_MODULE=settings.postgres_test_settings
           -o addopts=
           -q
+          --cov
+          --cov-report=xml:coverage-postgres.xml
           src/shop/tests/test_attachment_staging.py::ConcurrentStagedUploadQuotaTests
+          src/api/tests/test_telemetry.py::TelemetryTests::test_postgresql_concurrent_creation_and_point_counts
+
+      - name: Upload PostgreSQL concurrency coverage
+        run: |
+          if [ -z "${CODECOV_TOKEN}" ]; then
+            echo "CODECOV_TOKEN not available; skipping coverage upload."
+            exit 0
+          fi
+          poetry run codecovcli upload-process --git-service github --file coverage-postgres.xml
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

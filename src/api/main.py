@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "settings.settings")
 django.setup()
@@ -42,6 +44,7 @@ from api.schemas import (  # noqa: E402
     WorkJobResponse,
     WorkJobWrite,
 )
+from api.telemetry import router as telemetry_router  # noqa: E402
 from car_docs.models import CarDoc  # noqa: E402
 from shop.forms.base import validate_uploaded_file  # noqa: E402
 from shop.forms.car import CarForm  # noqa: E402
@@ -62,6 +65,7 @@ from shop.services.attachments import ATTACHMENT_USER_STAGED_QUOTA_BYTES, save_a
 from shop.services.authorization import cars_for_user, fleets_for_user, require_car_access, require_fleet_access  # noqa: E402
 from shop.services.domain import create_car, create_car_doc, create_inspection, create_report, create_work_job  # noqa: E402
 from shop.services.invitations import invite_to_fleet  # noqa: E402
+from shop.services.telemetry import TelemetryError  # noqa: E402
 from shop.validators import validate_external_link  # noqa: E402
 
 app = FastAPI(
@@ -70,6 +74,35 @@ app = FastAPI(
     description="Versioned API boundary for the incremental Django-to-FastAPI migration.",
     responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
 )
+app.include_router(telemetry_router)
+
+
+@app.middleware("http")
+async def protect_telemetry_responses(request: Request, call_next):
+    sensitive = (
+        request.url.path.startswith("/api/v1/telemetry/")
+        or request.url.path.startswith("/api/v1/me/device-tokens")
+        or "/trips" in request.url.path
+    )
+    try:
+        response = await call_next(request)
+    except Exception:
+        if not sensitive:
+            raise
+        logging.getLogger(__name__).error("Telemetry request failed unexpectedly.")
+        response = JSONResponse(
+            status_code=503,
+            content={"error": {"code": "telemetry_unavailable", "message": "Telemetry is temporarily unavailable."}},
+        )
+    if sensitive:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.exception_handler(TelemetryError)
+async def telemetry_error_handler(request: Request, exc: TelemetryError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status, content={"error": {"code": exc.code, "message": exc.message}})
+
 
 allowed_origins = [item.strip() for item in os.getenv("API_ALLOWED_ORIGINS", "").split(",") if item.strip()]
 if allowed_origins:
@@ -83,9 +116,10 @@ if allowed_origins:
 
 
 @app.exception_handler(HTTPException)
-async def http_error_handler(request: Request, exc: HTTPException) -> JSONResponse:
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     detail = exc.detail if isinstance(exc.detail, dict) else {"code": "request_error", "message": str(exc.detail)}
-    return JSONResponse(status_code=exc.status_code, content={"error": detail})
+    return JSONResponse(status_code=exc.status_code, content={"error": detail}, headers=exc.headers)
 
 
 @app.exception_handler(RequestValidationError)

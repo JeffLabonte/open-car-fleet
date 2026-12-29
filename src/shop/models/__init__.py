@@ -12,6 +12,7 @@ from shop.models.inspection import Inspection
 from shop.models.inspection_point import InspectionPoint
 from shop.models.job import WorkJob
 from shop.models.report import Report
+from shop.models.telemetry import DeviceToken, TelemetryPoint, TelemetryTrip
 from shop.models.user import ShopUser
 from shop.models.worker_job import WorkerJob
 
@@ -32,4 +33,7 @@ __all__ = [
     "Attachment",
     "ShopUser",
     "WorkerJob",
+    "DeviceToken",
+    "TelemetryTrip",
+    "TelemetryPoint",
 ]

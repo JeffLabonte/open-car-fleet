@@ -40,8 +40,8 @@ trap 'write_metrics "$BACKUP_SUCCESS" "$BACKUP_SNAPSHOT"; cleanup' EXIT
 mkdir -p "$BACKUP_DIR" "$MEDIA_DIR"
 mkdir -p "$METRICS_DIR" 2>/dev/null || true
 
-# Export media from the running web container (named volume mount).
-docker compose -f "$COMPOSE_FILE" cp web:/app/src/media/. "$MEDIA_DIR/"
+# Django owns the media volume; the React delivery container has no uploads.
+docker compose -f "$COMPOSE_FILE" cp django:/app/src/media/. "$MEDIA_DIR/"
 
 # Build a sorted sha512 manifest of every file, using paths relative to the
 # media directory so temporary directory names do not affect comparison.

@@ -3,12 +3,14 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: scripts/post-deploy-smoke.sh --base-url <Tailscale HTTPS URL> [options]
+Usage: scripts/post-deploy-smoke.sh --base-url <Application HTTPS URL> [options]
 
 Options:
   --grafana-url <URL>       Private Grafana URL to check
   --prometheus-url <URL>    Private Prometheus URL to check
   --alertmanager-url <URL> Private Alertmanager URL to check
+  --metrics-url <URL>      Separate private application metrics URL to check
+  --public-application    Check telemetry authentication and reject public metrics
 EOF
 }
 
@@ -16,6 +18,8 @@ BASE_URL=""
 GRAFANA_URL=""
 PROMETHEUS_URL=""
 ALERTMANAGER_URL=""
+METRICS_URL=""
+PUBLIC_APPLICATION=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -23,6 +27,8 @@ while [[ $# -gt 0 ]]; do
         --grafana-url) GRAFANA_URL="${2:-}"; shift 2 ;;
         --prometheus-url) PROMETHEUS_URL="${2:-}"; shift 2 ;;
         --alertmanager-url) ALERTMANAGER_URL="${2:-}"; shift 2 ;;
+        --metrics-url) METRICS_URL="${2:-}"; shift 2 ;;
+        --public-application) PUBLIC_APPLICATION=true; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown argument: $1" >&2; usage >&2; exit 1 ;;
     esac
@@ -33,7 +39,7 @@ if [[ -z "$BASE_URL" ]]; then
     exit 1
 fi
 
-python3 - "$BASE_URL" "$GRAFANA_URL" "$PROMETHEUS_URL" "$ALERTMANAGER_URL" <<'PY'
+python3 - "$BASE_URL" "$GRAFANA_URL" "$PROMETHEUS_URL" "$ALERTMANAGER_URL" "$METRICS_URL" <<'PY'
 import ipaddress
 import sys
 from urllib.parse import urlparse
@@ -68,12 +74,35 @@ check_url() {
 }
 
 check_url "liveness" "${BASE_URL%/}/health/live/"
-check_url "readiness" "${BASE_URL%/}/health/ready/"
 check_url "login" "${BASE_URL%/}/login/"
 check_url "root" "${BASE_URL%/}/"
-check_url "metrics" "${BASE_URL%/}/metrics"
 check_url "static" "${BASE_URL%/}/static/shop/css/layout.css"
-grep -q "open_car_fleet_" "$TMP_DIR/metrics"
+
+if [[ "$PUBLIC_APPLICATION" == true ]]; then
+    status="$(curl --silent --show-error --max-time 15 --output "$TMP_DIR/telemetry" --write-out '%{http_code}' "${BASE_URL%/}/api/v1/telemetry/vehicles/1HGCM82633A004352")"
+    [[ "$status" == 401 ]] || { echo "Telemetry must return 401, got $status" >&2; exit 1; }
+    python3 - "$TMP_DIR/telemetry" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+error = json.loads(Path(sys.argv[1]).read_text()).get("error", {})
+if error.get("code") != "invalid_authentication" or not isinstance(error.get("message"), str):
+    raise SystemExit("Invalid telemetry authentication envelope")
+PY
+    for path in metrics grafana prometheus alertmanager loki monitoring; do
+        status="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "${BASE_URL%/}/$path")"
+        [[ "$status" == 404 || "$status" == 403 ]] || { echo "Public $path exposure check failed: $status" >&2; exit 1; }
+    done
+    echo "Public telemetry and monitoring isolation checks passed."
+fi
+
+# Detailed readiness is verified by internal Compose health checks. Metrics
+# must use a separate private endpoint, never the public application gateway.
+if [[ -n "$METRICS_URL" ]]; then
+    check_url "metrics" "$METRICS_URL"
+    grep -q "open_car_fleet_" "$TMP_DIR/metrics"
+fi
 
 if [[ -n "$GRAFANA_URL" ]]; then
     check_url "grafana" "${GRAFANA_URL%/}/api/health"
