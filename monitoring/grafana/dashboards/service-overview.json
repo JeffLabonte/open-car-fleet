@@ -7,7 +7,7 @@
       "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "id": 1,
-      "targets": [{"expr": "sum(rate(http_requests_total[5m]))", "legendFormat": "requests/s", "refId": "A"}],
+      "targets": [{"expr": "open_car_fleet:http_request_rate5m", "legendFormat": "requests/s", "refId": "A"}],
       "title": "Request rate",
       "type": "timeseries"
     },
@@ -16,8 +16,34 @@
       "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []},
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "id": 2,
-      "targets": [{"expr": "sum(rate(http_requests_total{status_class=~\"5xx\"}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 1)", "legendFormat": "5xx rate", "refId": "A"}],
-      "title": "Explicit error rate",
+      "targets": [{"expr": "open_car_fleet:http_error_rate5m", "legendFormat": "error rate", "refId": "A"}],
+      "title": "HTTP error rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 3,
+      "targets": [
+        {"expr": "open_car_fleet:http_request_duration_seconds:p50_success5m", "legendFormat": "success p50", "refId": "A"},
+        {"expr": "open_car_fleet:http_request_duration_seconds:p95_success5m", "legendFormat": "success p95", "refId": "B"},
+        {"expr": "open_car_fleet:http_request_duration_seconds:p99_success5m", "legendFormat": "success p99", "refId": "C"}
+      ],
+      "title": "Successful request latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 4,
+      "targets": [
+        {"expr": "open_car_fleet:http_request_duration_seconds:p50_failed5m", "legendFormat": "failed p50", "refId": "A"},
+        {"expr": "open_car_fleet:http_request_duration_seconds:p95_failed5m", "legendFormat": "failed p95", "refId": "B"},
+        {"expr": "open_car_fleet:http_request_duration_seconds:p99_failed5m", "legendFormat": "failed p99", "refId": "C"}
+      ],
+      "title": "Failed request latency",
       "type": "timeseries"
     }
   ],
@@ -27,5 +53,5 @@
   "time": {"from": "now-6h", "to": "now"},
   "title": "Open Car Fleet - Service overview",
   "uid": "open-car-fleet-service",
-  "version": 1
+  "version": 2
 }

@@ -3,16 +3,10 @@ from django.db import connection
 from django.db.utils import OperationalError
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.http import require_GET
-from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from redis.exceptions import RedisError
 
-metrics_registry = CollectorRegistry()
-Gauge(
-    "open_car_fleet_build_info",
-    "Build information for the Open Car Fleet application.",
-    ["service"],
-    registry=metrics_registry,
-).labels(service="web").set(1)
+from shop.metrics import metrics_registry
 
 
 @require_GET

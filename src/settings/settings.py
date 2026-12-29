@@ -207,6 +207,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.middleware.locale.LocaleMiddleware",
+    "shop.metrics.MetricsMiddleware",
     "shop.middleware.HankoAuthenticationMiddleware",
     "shop.middleware.RatelimitMiddleware",
     "shop.middleware.ContentSecurityPolicyMiddleware",
