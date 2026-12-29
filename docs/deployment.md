@@ -83,7 +83,7 @@ make ansible-ping
 make ansible-deploy
 ```
 
-The playbook installs Docker, syncs the project source, uploads the env file, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, fixes media ownership, and configures hourly backups. The public application binding remains the loopback-only React delivery port; route cutover is not enabled by this issue.
+The playbook installs Docker, syncs the project source, uploads the env file, validates the Compose graph, takes safety snapshots when an existing release is running, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, waits for every service health check, fixes media ownership, and configures hourly backups. The public application binding remains the loopback-only React delivery port; route cutover is not enabled by this issue.
 
 > **Database secrets:** `docker-compose.prod.yml` mounts a dedicated `src/.env.database` file into the Postgres container. Ansible generates this file on the server from `src/.env` during deploy, so it contains only `POSTGRES_*` variables and the password always matches the application containers.
 >
@@ -150,6 +150,13 @@ upload requests do not scan or purge the global staged-file set.
 
 Uploaded files live in a Docker named volume mounted at `/app/src/media`. During deploy, any existing `src/media/` directory on the host is archived into `/opt/backups/media` and copied into the container volume.
 
+The production Compose graph keeps the `db`, `cache`, `api`, `django`, `web`,
+and `worker` services on the application network. Database and Redis
+readiness gates run before application processes; API, Django, web, and worker
+health checks must pass before the Ansible deployment is considered complete.
+All services use bounded JSON logging, while Django security events continue
+to use the restricted host journald socket.
+
 ## Backups
 
 Hourly cron jobs back up media and the Postgres database to `/opt/backups/{media,database}`. A new snapshot is created only when the content has changed (sha512 comparison). The 10 most recent snapshots are kept.
@@ -166,6 +173,36 @@ Snapshot names:
 
 - Media: `snapshot-YYYYMMDD-HHMMSS.tar.gz`
 - Database: `snapshot-YYYYMMDD-HHMMSS.sql.gz`
+
+## Rollback and restore
+
+Deploys never remove PostgreSQL or media data. Before replacing an existing
+release, Ansible creates database and media safety snapshots. A failed
+verification leaves the persistent volumes intact; restore the last known-good
+application release archive and run the Tailscale-only verification script:
+
+```bash
+sudo /opt/open-car-fleet/scripts/rollback-release.sh \
+  --archive /var/lib/open-car-fleet/releases/previous-<timestamp>.tar.gz
+sudo /opt/open-car-fleet/scripts/rollback-verify.sh \
+  --base-url https://<monitoring-tailnet-hostname>/ \
+  --rollback-of <deployment-id>
+```
+
+Release archives exclude environment files, database backups, and media. The
+rollback script snapshots both persistent stores, stops only application
+containers, rebuilds the selected release, and never uses `docker compose down
+-v`. Roll back only to a release whose migrations are compatible with the
+current schema; use the restore procedure below for a coordinated data
+recovery.
+
+Use `restore-from-snapshot.sh` only for data recovery. It refuses to reset
+volumes until current database/media safety snapshots succeed, then restores
+the selected snapshots and reapplies migrations. Keep both snapshots from the
+same recovery point and verify Vault/secret access before restarting services.
+See [the architecture decision](adr/0001-react-fastapi-worker-modularization.md)
+and [the API contract index](specifications/api-contracts.md) for the
+incremental cutover and compatibility boundaries.
 
 ## Registry-based deploys (future)
 

@@ -5,7 +5,8 @@
 # a user with Docker privileges and access to /opt/backups. It:
 #
 #   1. Stops the web container to prevent writes.
-#   2. Takes a safety snapshot of the current DB/media (if any).
+#   2. Takes a safety snapshot of the current DB/media (if any); a failed
+#      safety snapshot aborts before any volume is changed.
 #   3. Wipes and recreates the Postgres volume.
 #   4. Restores the provided SQL snapshot.
 #   5. Reconciles migration-history edge cases for snapshots taken between the
@@ -144,24 +145,23 @@ echo "[1/8] Stopping web container..."
 docker compose -f "$COMPOSE_FILE" stop web || true
 
 # ---------------------------------------------------------------------------
-# 2. Safety backups of current state (best-effort).
+# 2. Safety backups of current state. These must complete before any volume
+#    is removed.
 # ---------------------------------------------------------------------------
 echo "[2/8] Creating safety backups of current DB and media..."
-if docker compose -f "$COMPOSE_FILE" ps -q db >/dev/null 2>&1; then
+if [[ -n "$(docker compose -f "$COMPOSE_FILE" ps -aq db)" ]]; then
     docker compose -f "$COMPOSE_FILE" exec -T db \
         pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-        | gzip -n > "$DB_BACKUP_DIR/snapshot-pre-restore-$TIMESTAMP.sql.gz" \
-        || echo "Warning: current DB backup failed (DB may be empty)."
+        | gzip -n > "$DB_BACKUP_DIR/snapshot-pre-restore-$TIMESTAMP.sql.gz"
 fi
 
-if docker compose -f "$COMPOSE_FILE" ps -q web >/dev/null 2>&1; then
+if [[ -n "$(docker compose -f "$COMPOSE_FILE" ps -aq web)" ]]; then
+    mkdir -p "$MEDIA_BACKUP_DIR/media-pre-restore-$TIMESTAMP"
     docker compose -f "$COMPOSE_FILE" cp "web:/app/src/media/." "$MEDIA_BACKUP_DIR/media-pre-restore-$TIMESTAMP/" \
-        || echo "Warning: current media backup failed (media may be empty)."
-    if [[ -d "$MEDIA_BACKUP_DIR/media-pre-restore-$TIMESTAMP" ]]; then
-        tar czf "$MEDIA_BACKUP_DIR/snapshot-pre-restore-$TIMESTAMP.tar.gz" -C "$MEDIA_BACKUP_DIR/media-pre-restore-$TIMESTAMP" . \
-            || echo "Warning: could not tarball pre-restore media."
-        rm -rf "$MEDIA_BACKUP_DIR/media-pre-restore-$TIMESTAMP"
-    fi
+        || { echo "Error: current media backup failed; refusing to reset volumes." >&2; exit 1; }
+    tar czf "$MEDIA_BACKUP_DIR/snapshot-pre-restore-$TIMESTAMP.tar.gz" \
+        -C "$MEDIA_BACKUP_DIR/media-pre-restore-$TIMESTAMP" .
+    rm -rf "$MEDIA_BACKUP_DIR/media-pre-restore-$TIMESTAMP"
 fi
 
 # ---------------------------------------------------------------------------
@@ -261,10 +261,11 @@ done
 # 8. Restore media files.
 # ---------------------------------------------------------------------------
 echo "[8/8] Restoring media snapshot: $MEDIA_SNAPSHOT..."
-docker compose -f "$COMPOSE_FILE" cp "$MEDIA_SNAPSHOT" "web:/tmp/media-snapshot.tar.gz"
-docker compose -f "$COMPOSE_FILE" exec -T --user root web tar xzf /tmp/media-snapshot.tar.gz -C /app/src/media
+docker compose -f "$COMPOSE_FILE" cp "$MEDIA_SNAPSHOT" "web:/app/src/media-snapshot.tar.gz"
+docker compose -f "$COMPOSE_FILE" exec -T --user root web \
+    tar xzf /app/src/media-snapshot.tar.gz -C /app/src/media
 docker compose -f "$COMPOSE_FILE" exec -T --user root web chown -R django:django /app/src/media
-docker compose -f "$COMPOSE_FILE" exec -T --user root web rm -f /tmp/media-snapshot.tar.gz
+docker compose -f "$COMPOSE_FILE" exec -T --user root web rm -f /app/src/media-snapshot.tar.gz
 
 # Rebuild/restart web so it picks up any code changes and runs with restored media.
 docker compose -f "$COMPOSE_FILE" up -d --build web

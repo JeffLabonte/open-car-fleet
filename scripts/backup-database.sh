@@ -6,8 +6,11 @@ set -euo pipefail
 
 BACKUP_DIR="/opt/backups/database"
 METRICS_DIR="${BACKUP_METRICS_DIR:-/var/lib/node_exporter/textfile_collector}"
-COMPOSE_FILE="/opt/open-car-fleet/docker-compose.prod.yml"
-TEMP_DIR="$(mktemp -d)"
+APP_DIR="${APP_DIR:-/opt/open-car-fleet}"
+COMPOSE_FILE="${COMPOSE_FILE:-$APP_DIR/docker-compose.prod.yml}"
+TEMP_ROOT="${BACKUP_TEMP_DIR:-/var/lib/open-car-fleet/tmp}"
+mkdir -p "$TEMP_ROOT"
+TEMP_DIR="$(mktemp -d "$TEMP_ROOT/database-backup.XXXXXXXX")"
 BACKUP_SUCCESS=0
 BACKUP_SNAPSHOT=""
 
@@ -41,7 +44,7 @@ NORMALIZED_SQL="$TEMP_DIR/snapshot-normalized.sql"
 DUMP="$BACKUP_DIR/snapshot-$TIMESTAMP.sql.gz"
 
 # Load credentials from the production env file on the host.
-ENV_FILE="/opt/open-car-fleet/src/.env"
+ENV_FILE="$APP_DIR/src/.env"
 if [[ -f "$ENV_FILE" ]]; then
     # shellcheck source=/dev/null
     set -a

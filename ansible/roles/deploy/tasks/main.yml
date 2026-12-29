@@ -72,7 +72,47 @@
     name: systemd-journald
     state: restarted
 
-- name: Build and start services with Docker Compose
+- name: Validate production Compose configuration before changing services
+  ansible.builtin.command: >
+    docker compose --env-file src/.env.monitoring
+    -f docker-compose.prod.yml -f docker-compose.monitoring.yml config --quiet
+  args:
+    chdir: "{{ app_dir }}"
+  changed_when: false
+
+- name: Check whether an existing database is running
+  ansible.builtin.command: >
+    docker compose --env-file src/.env.monitoring
+    -f docker-compose.prod.yml -f docker-compose.monitoring.yml ps -q db
+  args:
+    chdir: "{{ app_dir }}"
+  register: existing_database
+  changed_when: false
+
+- name: Create a database safety snapshot before replacement
+  ansible.builtin.command: "{{ app_dir }}/scripts/backup-database.sh"
+  environment:
+    APP_DIR: "{{ app_dir }}"
+  when: existing_database.stdout | trim | length > 0
+  changed_when: true
+
+- name: Check whether an existing web service is running
+  ansible.builtin.command: >
+    docker compose --env-file src/.env.monitoring
+    -f docker-compose.prod.yml -f docker-compose.monitoring.yml ps -q web
+  args:
+    chdir: "{{ app_dir }}"
+  register: existing_web
+  changed_when: false
+
+- name: Create a media safety snapshot before replacement
+  ansible.builtin.command: "{{ app_dir }}/scripts/backup-media.sh"
+  environment:
+    APP_DIR: "{{ app_dir }}"
+  when: existing_web.stdout | trim | length > 0
+  changed_when: true
+
+- name: Build and start infrastructure and application services
   community.docker.docker_compose_v2:
     project_src: "{{ app_dir }}"
     files:
@@ -83,8 +123,8 @@
     services:
       - db
       - cache
-      - django
       - api
+      - django
     state: present
     build: always
 
@@ -104,25 +144,26 @@
     env_files:
       - src/.env.monitoring
     services:
-      - django
-      - api
       - web
+      - api
+      - django
       - worker
     state: present
 
-- name: Wait for Django readiness
+- name: Wait for all production services to report healthy
   ansible.builtin.command: >
     docker compose --env-file src/.env.monitoring
-    -f docker-compose.prod.yml -f docker-compose.monitoring.yml
-    exec -T django python -c
-    "from urllib.request import urlopen; response = urlopen('http://127.0.0.1:8000/health/ready/', timeout=5); response.read()"
+    -f docker-compose.prod.yml -f docker-compose.monitoring.yml ps --format json
   args:
     chdir: "{{ app_dir }}"
-  register: django_readiness
+  register: service_health
   changed_when: false
   retries: 10
   delay: 3
-  until: django_readiness.rc == 0
+  until:
+    - service_health.rc == 0
+    - "'unhealthy' not in service_health.stdout"
+    - "'starting' not in service_health.stdout"
 
 - name: Run Tailscale-only post-deploy smoke checks
   ansible.builtin.command: >

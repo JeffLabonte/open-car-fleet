@@ -1,13 +1,27 @@
+name: open-car-fleet
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: docker.io/library/postgres:17
     env_file:
       - ./src/.env.database
-    ports: []
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - open-car-fleet-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-open_garage_user} -d $${POSTGRES_DB:-open_garage}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    logging: *default-logging
     deploy:
       resources:
         limits:
@@ -15,7 +29,18 @@ services:
           memory: 1G
 
   cache:
-    ports: []
+    image: docker.io/library/redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - cache_data:/data
+    networks:
+      - open-car-fleet-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    logging: *default-logging
     deploy:
       resources:
         limits:
@@ -24,12 +49,33 @@ services:
 
   api:
     build:
+      context: .
+      dockerfile: Dockerfile
       target: api
+    working_dir: /app/src
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      PYTHONPATH: /app/src
+      POSTGRES_HOST: db
+      RATELIMIT_CACHE_URL: redis://cache:6379/0
     env_file:
       - ./src/.env
-    ports: []
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
     volumes:
       - media_volume:/app/src/media
+    networks:
+      - open-car-fleet-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging: *default-logging
     deploy:
       resources:
         limits:
@@ -38,13 +84,35 @@ services:
 
   django:
     build:
+      context: .
+      dockerfile: Dockerfile
       target: django
+    working_dir: /app/src
+    command: ["gunicorn", "--chdir", "/app/src", "settings.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+    environment:
+      PYTHONPATH: /app/src
+      DJANGO_STATIC_ROOT: /staticfiles
+      POSTGRES_HOST: db
+      RATELIMIT_CACHE_URL: redis://cache:6379/0
     env_file:
       - ./src/.env
-    ports: []
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
     volumes:
       - media_volume:/app/src/media
       - /dev/log:/dev/log
+    networks:
+      - open-car-fleet-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready/', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging: *default-logging
     deploy:
       resources:
         limits:
@@ -53,14 +121,25 @@ services:
 
   web:
     build:
+      context: .
+      dockerfile: Dockerfile
       target: web
-    ports:
-      - "127.0.0.1:8000:8080"
     depends_on:
       api:
         condition: service_healthy
       django:
         condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8080"
+    networks:
+      - open-car-fleet-network
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health/ready/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    logging: *default-logging
     deploy:
       resources:
         limits:
@@ -69,11 +148,34 @@ services:
 
   worker:
     build:
+      context: .
+      dockerfile: Dockerfile
       target: worker
+    working_dir: /app/src
+    command: ["python", "manage.py", "worker", "--poll-seconds", "2"]
+    environment:
+      PYTHONPATH: /app/src
+      POSTGRES_HOST: db
+      RATELIMIT_CACHE_URL: redis://cache:6379/0
     env_file:
       - ./src/.env
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    stop_grace_period: 30s
     volumes:
       - media_volume:/app/src/media
+    networks:
+      - open-car-fleet-network
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "healthcheck_worker"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging: *default-logging
     deploy:
       resources:
         limits:

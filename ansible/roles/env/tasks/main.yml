@@ -15,6 +15,23 @@
   become: false
   no_log: true
 
+- name: Require application and database secrets for production deployment
+  ansible.builtin.shell: |
+    awk -F= '
+      $1 == "HANKO_API_URL" {hanko=$2}
+      $1 == "POSTGRES_PASSWORD" {password=$2}
+      $1 == "POSTGRES_USER" {user=$2}
+      $1 == "POSTGRES_DB" {database=$2}
+      END {
+        exit (hanko == "" || password == "" || password == "change-me" ||
+              user == "" || database == "")
+      }
+    ' "{{ playbook_dir }}/../{{ env_file }}"
+  changed_when: false
+  delegate_to: localhost
+  become: false
+  no_log: true
+
 - name: Require DEBUG=False for production deployment
   ansible.builtin.shell: |
     awk -F= '$1 == "DEBUG" {value = $2} END {exit value != "False"}' "{{ playbook_dir }}/../{{ env_file }}"

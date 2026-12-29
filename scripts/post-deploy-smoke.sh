@@ -55,7 +55,9 @@ for value in sys.argv[1:]:
         raise SystemExit(f"smoke URL host is not private or tailnet-only: {value}")
 PY
 
-TMP_DIR="$(mktemp -d)"
+TMP_ROOT="${SMOKE_TEMP_DIR:-/var/lib/open-car-fleet/tmp}"
+mkdir -p "$TMP_ROOT"
+TMP_DIR="$(mktemp -d "$TMP_ROOT/smoke.XXXXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 check_url() {
