@@ -5,7 +5,8 @@
 This page is the contract anchor for the React/FastAPI migration described in
 [ADR 0001](../adr/0001-react-fastapi-worker-modularization.md) and the
 [target boundary](../architecture/target-architecture.md). It is deliberately
-a planning artifact: no new API runtime is introduced by issue #165.
+The first runtime slice is implemented in `src/api/`; feature resources remain
+incremental and must preserve the Django behaviour until cutover.
 
 ## Contract rules
 
@@ -29,6 +30,19 @@ a planning artifact: no new API runtime is introduced by issue #165.
 | Maintenance | work jobs, reports, inspections | assignment exclusion and mechanic checks |
 | Documents | car documents, attachments | content validation, ownership, safe download |
 | Operations | health, job status, UX events | private metrics, CSRF/privacy, bounded labels |
+
+## Initial runtime endpoints
+
+- `GET /health/live` is public and only reports process liveness.
+- `GET /health/ready` verifies database readiness and returns `503` on failure.
+- `GET /api/v1/me` requires a validated Hanko bearer token or session cookie.
+- `GET /api/v1/fleets` returns only the authenticated user's fleets.
+- `GET /api/v1/fleets/{fleet_id}/cars` returns only cars in an accessible fleet.
+
+Protected requests use the shared Redis-backed Django rate-limit cache and fail
+closed when that protection is unavailable. CORS is disabled unless explicit
+same-origin deployment origins are configured with `API_ALLOWED_ORIGINS`; the
+API never enables wildcard origins with credentials.
 
 Each subsequent migration issue must add or update a versioned contract,
 examples, negative cases, and contract tests before routing production traffic
