@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-29 -->
+
 # Privacy-safe UX metrics
 
 The browser reports only bounded Web Vitals, device class, API time-to-first-call,
