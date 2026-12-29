@@ -129,6 +129,55 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
+  api-contract:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      RATELIMIT_REDIS_TEST_URL: redis://redis:6379/15
+      DEBUG: "True"
+      DJANGO_SECRET_KEY: ci-only-api-contract-secret
+    container:
+      image: fedora:44@sha256:b189269dfee735c54ebcd3b4e43ff2dc0d4a4b07855468970217c9df57968eb0 # 44
+    steps:
+      - name: Install system dependencies
+        run: |
+          dnf install -y ca-certificates git python3 python3-pip python3-virtualenv
+          dnf clean all
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Poetry
+        run: "python3 -m pip install --no-cache-dir --only-binary :all: poetry==2.5.1"
+      - name: Require Poetry wheel-only installs
+        run: "poetry config installer.only-binary :all:"
+      - name: Install test dependencies
+        run: poetry install --no-interaction --no-ansi --no-root --with test # NOSONAR: installer.only-binary=:all: blocks source builds
+      - name: Run API contract and parity tests
+        run: >-
+          poetry run pytest -q
+          src/api/tests/test_api.py
+          src/shop/tests/test_health.py
+          src/shop/tests/test_worker.py
+          src/shop/tests/test_attachment_staging.py
+
+  deployment-validation:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate Compose manifests and deployment invariants
+        run: make validate-deployment
+      - name: Validate image build
+        run: docker build --target web --tag open-car-fleet-ci:validation .
+
   e2e:
     runs-on: ubuntu-latest
     env:
@@ -207,10 +256,23 @@ jobs:
       - name: Install test dependencies
         run: poetry install --no-interaction --no-ansi --no-root --with test # NOSONAR: installer.only-binary=:all: blocks source builds
 
-      - name: Test concurrent staged-upload quota
+      - name: Test concurrent staged uploads and telemetry
         run: >-
           poetry run pytest
           -o DJANGO_SETTINGS_MODULE=settings.postgres_test_settings
           -o addopts=
           -q
+          --cov
+          --cov-report=xml:coverage-postgres.xml
           src/shop/tests/test_attachment_staging.py::ConcurrentStagedUploadQuotaTests
+          src/api/tests/test_telemetry.py::TelemetryTests::test_postgresql_concurrent_creation_and_point_counts
+
+      - name: Upload PostgreSQL concurrency coverage
+        run: |
+          if [ -z "${CODECOV_TOKEN}" ]; then
+            echo "CODECOV_TOKEN not available; skipping coverage upload."
+            exit 0
+          fi
+          poetry run codecovcli upload-process --git-service github --file coverage-postgres.xml
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

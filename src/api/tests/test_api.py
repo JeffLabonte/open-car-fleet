@@ -42,6 +42,35 @@ class APITests(TransactionTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
 
+    def test_openapi_contract_exposes_versioned_resources_and_error_envelope(self):
+        schema = app.openapi()
+
+        self.assertEqual(schema["info"]["title"], "Open Car Fleet API")
+        self.assertEqual(schema["info"]["version"], "1.0.0")
+        paths = schema["paths"]
+        for path in (
+            "/health/live",
+            "/health/ready",
+            "/api/v1/me",
+            "/api/v1/fleets/{fleet_id}/cars",
+            "/api/v1/cars/{car_id}/work-jobs",
+            "/api/v1/cars/{car_id}/reports",
+            "/api/v1/cars/{car_id}/inspections",
+            "/api/v1/cars/{car_id}/documents",
+            "/api/v1/attachments/staged",
+        ):
+            self.assertIn(path, paths)
+
+        error_schema = schema["components"]["schemas"]["ErrorResponse"]
+        self.assertEqual(
+            error_schema["properties"]["error"]["$ref"],
+            "#/components/schemas/APIError",
+        )
+        self.assertEqual(
+            paths["/api/v1/me"]["get"]["responses"]["401"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/ErrorResponse",
+        )
+
     def test_readiness_reports_database_health(self):
         response = self.api_client.get("/health/ready")
 

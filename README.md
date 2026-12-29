@@ -1,4 +1,4 @@
-<!-- docs-review: 2026-12-28 -->
+<!-- docs-review: 2026-12-29 -->
 
 [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=JeffLabonte_open-car-fleet&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=JeffLabonte_open-car-fleet) | [![codecov](https://codecov.io/github/JeffLabonte/open-car-fleet/branch/main/graph/badge.svg?token=4VNRDDQEBS)](https://codecov.io/github/JeffLabonte/open-car-fleet)
 
@@ -46,6 +46,15 @@ FastAPI while legacy routes remain on the transitional Django service. Use
 `make compose-down` to stop it; production traffic is not cut over by this
 stack.
 
+Verify the local stack without exposing it beyond localhost:
+
+```bash
+curl --fail http://127.0.0.1:8080/health/live/
+curl --fail http://127.0.0.1:8080/health/ready/
+docker compose ps
+docker compose logs --tail=100 api django web worker
+```
+
 The dev server listens on `127.0.0.1:8000`; override with `make run HOST=0.0.0.0 PORT=8080`.
 
 ## Deploy
@@ -78,6 +87,11 @@ The full documentation site is published at
 | [docs/management-commands.md](docs/management-commands.md) | `import_csv`, `export_fleet`, `convert_user_to_mechanic`; CSV import schemas. |
 | [docs/development.md](docs/development.md) | Makefile targets, environment, test suites, translations, migrations guard. |
 | [docs/deployment.md](docs/deployment.md) | Ansible + Docker Compose deployment, media persistence, and hourly backups. |
+| [docs/operations/backup-restore.md](docs/operations/backup-restore.md) | Backup freshness, coordinated restore, and recovery verification. |
+| [docs/operations/troubleshooting.md](docs/operations/troubleshooting.md) | Local and production triage for API, web, Django, worker, and infrastructure. |
+| [docs/architecture/service-ownership.md](docs/architecture/service-ownership.md) | Service ownership, contracts, cutover, and Django deprecation policy. |
+| [docs/specifications/api-contracts.md](docs/specifications/api-contracts.md) | Versioned FastAPI resources, auth, CSRF, and compatibility rules. |
+| [docs/specifications/worker-api-contract.md](docs/specifications/worker-api-contract.md) | Durable job payload, retry, heartbeat, and idempotency contract. |
 | [docs/branding.md](docs/branding.md) | Logo-inspired accent colors and CSS variables. |
 
 ## Architecture at a glance

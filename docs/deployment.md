@@ -1,4 +1,4 @@
-<!-- docs-review: 2026-12-28 -->
+<!-- docs-review: 2026-12-29 -->
 
 # Deployment
 
@@ -83,7 +83,7 @@ make ansible-ping
 make ansible-deploy
 ```
 
-The playbook installs Docker, syncs the project source, uploads the env file, validates the Compose graph, takes safety snapshots when an existing release is running, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, waits for every service health check, fixes media ownership, and configures hourly backups. The application binding remains the loopback-only React delivery port; public HTTPS access is configured separately as described below.
+The playbook installs Docker, syncs the project source, uploads the env file, validates the Compose graph, takes safety snapshots when an existing release is running, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, waits for every service health check, fixes media ownership, and configures hourly backups. The application binding remains loopback-only; public HTTPS access is configured separately as described below. The default route state is the auditable shadow configuration. Promote only after the [cutover gates](operations/cutover.md) pass by selecting `WEB_CUTOVER_MODE=react` and `WEB_NGINX_CONFIG=nginx.conf.react`; rollback selects `WEB_CUTOVER_MODE=django` and `WEB_NGINX_CONFIG=nginx.conf.rollback`. Keep Django running in both states.
 
 > **Database secrets:** `docker-compose.prod.yml` mounts a dedicated `src/.env.database` file into the Postgres container. Ansible generates this file on the server from `src/.env` during deploy, so it contains only `POSTGRES_*` variables and the password always matches the application containers.
 >
@@ -118,7 +118,8 @@ Production Compose already includes FastAPI on the internal Docker network.
 The web gateway forwards `/api/` to it; do not publish port 8001. API, Redis
 and PostgreSQL stay internal; the gateway's published port remains loopback.
 The gateway rejects public metrics/monitoring routes and restricts detailed
-readiness to local health checks. Prometheus continues scraping Django's
+readiness to local health checks in all three cutover configurations.
+Prometheus continues scraping Django's
 internal `/metrics` directly. Do not expose monitoring via Funnel: the
 monitoring-host `check-monitoring-exposure.sh --check-tailscale` remains
 intentionally strict and should not be run against a public application node
@@ -202,6 +203,11 @@ metrics through the node-exporter textfile collector; exporter files and
 container logs must remain restricted to the monitoring host and authorized
 tailnet operators.
 
+Ansible copies the non-secret `WEB_CUTOVER_MODE` and `WEB_NGINX_CONFIG` values
+into `.env.monitoring` because Compose interpolation uses that file during a
+production deploy. Keep those values aligned; the checked-in configurations
+are the only supported route choices.
+
 ## Rate-limit cache and staged uploads
 
 Production Compose runs a Redis cache shared by all Gunicorn workers and sets
@@ -279,6 +285,17 @@ same recovery point and verify Vault/secret access before restarting services.
 See [the architecture decision](adr/0001-react-fastapi-worker-modularization.md)
 and [the API contract index](specifications/api-contracts.md) for the
 incremental cutover and compatibility boundaries.
+
+See [ADR 0003](adr/0003-staged-web-cutover.md) and the
+[cutover runbook](operations/cutover.md) for the evidence format, private
+monitoring requirements, rollback triggers, and deprecation window. Django
+templates, static assets, and request-serving dependencies are deliberately
+retained until that window and its evidence review are complete.
+
+The [service ownership guide](architecture/service-ownership.md) defines which
+runtime owns each responsibility. The [migration runbook](architecture/migrations.md)
+defines backward-compatible schema sequencing. Monitoring access is governed
+by the [Tailscale-only monitoring rules](security/tailscale-monitoring.md).
 
 ## Registry-based deploys (future)
 

@@ -5,7 +5,8 @@
 This page is the contract anchor for the React/FastAPI migration described in
 [ADR 0001](../adr/0001-react-fastapi-worker-modularization.md) and the
 [target boundary](../architecture/target-architecture.md). It is deliberately
-The first runtime slice is implemented in `src/api/`; feature resources remain
+versioned and additive. The first runtime slice is implemented in `src/api/`;
+feature resources remain
 incremental and must preserve the Django behaviour until cutover.
 
 ## Contract rules

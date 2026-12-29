@@ -54,7 +54,9 @@
 - name: Derive monitoring-only env file from deployed env
   ansible.builtin.shell: |
     set -euo pipefail
-    grep -E '^(GRAFANA_ADMIN_PASSWORD|GRAFANA_ROOT_URL)=' "{{ app_dir }}/src/.env" > "{{ app_dir }}/src/.env.monitoring"
+    # The route selector is non-secret but must be available to Compose
+    # interpolation when Ansible uses this monitoring env file.
+    grep -E '^(GRAFANA_ADMIN_PASSWORD|GRAFANA_ROOT_URL|WEB_CUTOVER_MODE|WEB_NGINX_CONFIG)=' "{{ app_dir }}/src/.env" > "{{ app_dir }}/src/.env.monitoring"
     chmod 600 "{{ app_dir }}/src/.env.monitoring"
   args:
     executable: /bin/bash

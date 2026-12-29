@@ -82,10 +82,16 @@ CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8001"]
 FROM python-runtime AS worker
 
 FROM nginx:1.29.4-alpine AS web
+# The build runs from /web while the Vite config uses web/ as its root, so
+# Docker's isolated build context emits the bundle under /web/web/dist.
 COPY --from=web-build /web/web/dist /usr/share/nginx/html
 COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx.conf.react /etc/nginx/nginx.conf.react
+COPY docker/nginx.conf.rollback /etc/nginx/nginx.conf.rollback
+COPY docker/web-entrypoint.sh /usr/local/bin/open-car-fleet-web
 RUN mkdir -p /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp \
     /var/cache/nginx/fastcgi_temp /var/cache/nginx/uwsgi_temp /var/cache/nginx/scgi_temp \
     && chown -R nginx:nginx /var/cache/nginx
+RUN chmod 0755 /usr/local/bin/open-car-fleet-web
 USER nginx
 EXPOSE 8080

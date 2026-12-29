@@ -44,19 +44,33 @@ nav:
       - Management commands: management-commands.md
   - Operations:
       - Deployment: deployment.md
+      - Backup and restore: operations/backup-restore.md
+      - Troubleshooting: operations/troubleshooting.md
+      - Web cutover gates and rollback: operations/cutover.md
+      - Deployment ledger and DORA measures: operations/deployments.md
       - FinOps, incidents, and capacity: operations/finops-incidents-capacity.md
+      - Post-deploy runbook: operations/runbooks/post-deploy.md
+      - Service-level objectives: operations/slo.md
+      - Worker operations: operations/worker.md
   - Security:
       - Secrets management: security/secrets-management.md
       - Audit logging: security/audit-logging.md
+      - Tailscale-only monitoring: security/tailscale-monitoring.md
+      - CI and security metrics: security/metrics.md
       - Vulnerability log: security/vulnerability-log.md
       - Privacy-safe UX metrics: privacy/ux-metrics.md
   - Architecture:
       - React/FastAPI/worker modularization ADR: adr/0001-react-fastapi-worker-modularization.md
+      - Durable worker jobs ADR: adr/0002-durable-worker-jobs.md
+      - Staged web cutover ADR: adr/0003-staged-web-cutover.md
       - Target architecture and service boundaries: architecture/target-architecture.md
+      - Service ownership and deprecation: architecture/service-ownership.md
       - Migration inventory and dependency slices: architecture/migration-inventory.md
+      - Migration and schema operations: architecture/migrations.md
       - React web shell: architecture/react-web-shell.md
   - Specifications:
       - API contract index: specifications/api-contracts.md
+      - Worker job contract: specifications/worker-api-contract.md
   - Reference:
       - Branding: branding.md
 

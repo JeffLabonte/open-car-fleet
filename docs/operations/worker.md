@@ -32,3 +32,21 @@ The durable record contract is documented in
 [`docs/specifications/worker-api-contract.md`](../specifications/worker-api-contract.md)
 and the design decision in
 [`docs/adr/0002-durable-worker-jobs.md`](../adr/0002-durable-worker-jobs.md).
+
+## Scheduling and safe operations
+
+Production schedules the compatibility commands from the running application
+image through Ansible. Keep the worker loop as the single consumer for
+durable jobs; scheduled commands must enqueue an idempotent job rather than
+performing unbounded work in cron. Record the schedule, expected cadence, and
+operator owner with the deployment change.
+
+When a worker is unhealthy, inspect the private worker dashboard and
+`healthcheck_worker`, then review heartbeats and failed-job reasons. A job may
+be retried only when its handler is idempotent and its payload still points to
+an approved path and scope. During deployment, allow the 30-second graceful
+stop period and verify that reclaimed jobs are not duplicated.
+
+Worker metrics, logs, and job payloads are private. Do not include email
+addresses, tokens, request bodies, or unrestricted filesystem paths in
+observability data.

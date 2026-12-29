@@ -1,4 +1,4 @@
-<!-- docs-review: 2026-12-28 -->
+<!-- docs-review: 2026-12-29 -->
 
 # Development guide
 
@@ -11,6 +11,8 @@ You need Python >= 3.12, Poetry, and a container runtime (Docker with the Compos
 Install them automatically with:
 
 ```bash
+make install-prereqs
+```
 
 The initial React web shell has an independent local workflow:
 
@@ -58,11 +60,7 @@ fleet role checks, invitation email matching, and expiry. The React shell keeps
 loading, error, empty, and localized states while Django remains the login,
 callback, logout, and rollback authority.
 
-```bash
-make install-prereqs
-```
-
-This runs `scripts/install-prereqs.sh`, which supports:
+`make install-prereqs` runs `scripts/install-prereqs.sh`, which supports:
 
 - **macOS** via Homebrew (`brew install python@3.12`, `poetry`, Docker Desktop cask).
 - **Linux** via `apt` (Ubuntu/Debian), `dnf` (Fedora/RHEL), or `pacman` (Arch).
@@ -214,6 +212,10 @@ Browser setup:
 
 CI is `.github/workflows/test.yml`: the unit suite runs in Fedora and a separate PR job installs Firefox with `browser-actions/setup-firefox@v1` before running `make test-e2e`.
 
+The API contract/parity job also runs `src/api/tests/test_api.py`,
+`src/shop/tests/test_health.py`, `src/shop/tests/test_worker.py`, and staged
+attachment tests. Use those focused tests when changing the migration seam.
+
 ## Documentation site
 
 Documentation is published from the `docs/` Markdown sources with MkDocs
@@ -258,3 +260,21 @@ make check-migrations
 ```
 
 Fails when model changes are missing migrations. Data migrations that query `ContentType` must use `get_or_create` (not `get`): content type rows are only created by `post_migrate` after all migrations run, so `get` crashes on fresh databases.
+
+## CI coverage
+
+The test workflow keeps the migration and deployment boundaries visible in CI:
+
+- Python tests cover Django, FastAPI/OpenAPI contracts, uploads, localization,
+  authorization, worker retries/idempotency, and dependency outage responses.
+- JavaScript checks run linting, React-shell behavior tests, and the production
+  Vite build.
+- Firefox E2E tests cover protected-page redirects, responsive accessibility,
+  fleet sharing, inspections, and unified attachments.
+- `make validate-deployment` validates both development and production Compose
+  manifests without starting services. Production monitoring remains private
+  and Tailscale-only; CI does not weaken those deployment settings.
+
+The API contract anchor and ADR are documented in
+[API contracts](specifications/api-contracts.md) and
+[ADR 0001](adr/0001-react-fastapi-worker-modularization.md).

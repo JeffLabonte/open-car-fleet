@@ -1,6 +1,24 @@
 groups:
   - name: open-car-fleet-slo
     rules:
+      - alert: OpenCarFleetCutoverGateFailed
+        expr: open_car_fleet_cutover_gate_failed > 0
+        for: 1m
+        labels:
+          severity: page
+          component: cutover
+        annotations:
+          summary: Open Car Fleet cutover evidence gate failed
+          description: The React/FastAPI cutover must not be promoted until the recorded gate passes.
+      - alert: OpenCarFleetCutoverRollbackRequired
+        expr: open_car_fleet_cutover_rollback_trigger > 0
+        for: 1m
+        labels:
+          severity: page
+          component: cutover
+        annotations:
+          summary: Open Car Fleet cutover rollback trigger is active
+          description: Route traffic back to the Django rollback configuration and record the incident.
       - alert: OpenCarFleetAvailabilityFastBurn
         expr: |
           open_car_fleet:slo_burn_rate5m > 14.4
