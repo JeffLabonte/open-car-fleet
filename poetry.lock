@@ -408,14 +408,14 @@ colorama = {version = "*", markers = "platform_system == \"Windows\""}
 
 [[package]]
 name = "codecov-cli"
-version = "11.3.2"
+version = "11.4.0"
 description = "Codecov Command Line Interface"
 optional = false
 python-versions = ">=3.10"
 groups = ["test"]
 files = [
-    {file = "codecov_cli-11.3.2-py3-none-any.whl", hash = "sha256:1f6817cea987d70c47e95944f854b5d925e736f11c4aefdba72caad1cdec1cb2"},
-    {file = "codecov_cli-11.3.2.tar.gz", hash = "sha256:efe8c3aad2fae8f1645d9498d56647e57acfc8f97bcb22167233f7f9f3dfb95b"},
+    {file = "codecov_cli-11.4.0-py3-none-any.whl", hash = "sha256:a7a8ddcc8157f97c7140447ee68cdb769257411d59079fc84ac237f3fc2befef"},
+    {file = "codecov_cli-11.4.0.tar.gz", hash = "sha256:6b11b7f86f9b6280582e93288f855a717e521c5020eaa15227cc6e7e559f23a5"},
 ]
 
 [package.dependencies]
@@ -2306,4 +2306,4 @@ h11 = ">=0.16.0,<1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "7065f4757b74ad83a14367a97faa0448c78a200aa9359ba0de99e87ad8d0afb1"
+content-hash = "8f03b44344006a18ba44bca9e4c4fd0993633e825bc676a40d917c2c6b79d2ba"
