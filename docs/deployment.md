@@ -86,6 +86,36 @@ The playbook installs Docker, syncs the project source, uploads the env file, bu
 >
 > **Reverse proxy:** Production deploys are behind Tailscale HTTPS. `prepare-env.sh` sets `DJANGO_TRUSTED_PROXY=True` by default so Django trusts `X-Forwarded-Proto` and `SECURE_SSL_REDIRECT` does not create a redirect loop. If you disable the proxy, set `DJANGO_TRUSTED_PROXY=False` and `SECURE_SSL_REDIRECT=False`.
 
+## Monitoring network and Tailscale access
+
+The production Compose overlay
+`docker-compose.monitoring.yml` adds an internal-only Docker network for
+Grafana, Prometheus, Alertmanager, Loki, exporters, and the application's
+metrics endpoint. Monitoring services must not publish ports on `0.0.0.0`;
+they are reached through a Tailscale-connected proxy or Tailscale Serve using
+MagicDNS.
+
+Use placeholders when documenting or configuring tailnet names:
+
+```text
+https://<monitoring-tailnet-hostname>/
+```
+
+The approved access model is:
+
+- `tag:monitoring` for the monitoring host and services.
+- `tag:admin` for operators who may view or administer dashboards and alerts.
+- Tailscale Serve/MagicDNS with HTTPS; never Tailscale Funnel for monitoring.
+- Grafana, Prometheus, Alertmanager, Loki, exporters, and `/metrics` have no
+  public host-port bindings.
+
+Validate the Compose and host exposure before deployment:
+
+```bash
+bash scripts/check-monitoring-exposure.sh
+bash scripts/check-monitoring-exposure.sh --check-listeners --check-tailscale
+```
+
 ## Rate-limit cache and staged uploads
 
 Production Compose runs a Redis cache shared by all Gunicorn workers and sets

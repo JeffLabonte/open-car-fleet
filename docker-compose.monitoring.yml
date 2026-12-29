@@ -1,0 +1,9 @@
+services:
+  web:
+    networks:
+      - monitoring-network
+
+networks:
+  monitoring-network:
+    name: ${COMPOSE_PROJECT_NAME:-open-car-fleet}_monitoring
+    internal: true
