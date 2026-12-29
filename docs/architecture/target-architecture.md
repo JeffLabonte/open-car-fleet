@@ -76,6 +76,19 @@ user-scoped fleet access, fleet membership and invitations, car identity,
 VIN validation, assignment mutual exclusion, inspections, reports, document
 and attachment policy, imports, exports, and notification requests.
 
+The first compatibility boundary is implemented in:
+
+- `src/shop/services/authorization.py` for user-scoped querysets and access
+  checks;
+- `src/shop/services/domain.py` for transaction-wrapped car, work-job,
+  report, inspection, and car-document operations;
+- `src/shop/services/attachments.py` and
+  `src/shop/services/invitations.py` for existing attachment and invitation
+  workflows.
+
+`src/shop/view_helpers.py` continues to expose the established helper names
+as a compatibility adapter while Django views migrate to the service modules.
+
 ### PostgreSQL, Redis, and media
 
 Remain shared infrastructure during the migration. PostgreSQL remains the
