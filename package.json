@@ -6,15 +6,24 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "lint": "eslint src/shop/static/shop/js --no-warn-ignored",
+    "lint": "eslint src/shop/static/shop/js web/src --no-warn-ignored",
     "test": "node --test tests/js/*.test.js",
-    "check": "npm run lint && npm test",
+    "web:dev": "vite --config web/vite.config.js",
+    "web:build": "vite build --config web/vite.config.js",
+    "check": "npm run lint && npm test && npm run web:build",
     "lhci": "lhci autorun"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@lhci/cli": "0.15.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^10.15.0",
-    "globals": "^17.14.0"
+    "globals": "^17.14.0",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
   }
 }
