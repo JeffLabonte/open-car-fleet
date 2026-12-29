@@ -1,6 +1,10 @@
 import copy
 import importlib.util
+import io
+import json
+import runpy
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -47,3 +51,27 @@ def test_wrong_gateway_and_disabled_tls_or_funnel_are_rejected(funnel_config):
         invalid[key] = value
         with pytest.raises(ValueError):
             module.validate_application_funnel(invalid, "fleet.example.ts.net")
+
+
+def test_funnel_script_cli_accepts_valid_configuration(funnel_config):
+    output = io.StringIO()
+    with (
+        patch("sys.argv", [str(script), "fleet.example.ts.net"]),
+        patch("sys.stdin", io.StringIO(json.dumps(funnel_config))),
+        patch("sys.stdout", output),
+    ):
+        runpy.run_path(str(script), run_name="__main__")
+    assert "configuration passed" in output.getvalue()
+
+
+def test_funnel_script_cli_reports_invalid_configuration(funnel_config):
+    funnel_config["AllowFunnel"] = {}
+    error = io.StringIO()
+    with (
+        patch("sys.argv", [str(script), "fleet.example.ts.net"]),
+        patch("sys.stdin", io.StringIO(json.dumps(funnel_config))),
+        patch("sys.stderr", error),
+    ):
+        with pytest.raises(SystemExit) as exc_info:
+            runpy.run_path(str(script), run_name="__main__")
+    assert "not enabled" in str(exc_info.value)

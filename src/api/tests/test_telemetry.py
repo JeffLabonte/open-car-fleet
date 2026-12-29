@@ -1,3 +1,4 @@
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from unittest.mock import patch
@@ -8,13 +9,21 @@ from django.db import IntegrityError, close_old_connections, connection, transac
 from django.test import TransactionTestCase
 from django.utils import timezone
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
-from api.main import app
+from api.main import app, protect_telemetry_responses
 from shop.models.car import Car
 from shop.models.fleet import Fleet, FleetMembership
 from shop.models.telemetry import DeviceToken, TelemetryPoint, TelemetryTrip
 from shop.models.user import ShopUser
-from shop.services.telemetry import append_points, create_device_token, token_digest, upsert_trip
+from shop.services.telemetry import (
+    TelemetryError,
+    append_points,
+    create_device_token,
+    token_digest,
+    upsert_trip,
+    visible_trip,
+)
 
 
 class TelemetryTests(TransactionTestCase):
@@ -135,6 +144,10 @@ class TelemetryTests(TransactionTestCase):
         self.assert_error(self.points([self.point]), 404, "trip_not_found")
         self.put()
         self.assertEqual(self.points([self.point]).status_code, 200)
+
+    def test_visible_trip_can_read_without_a_lock(self):
+        self.put()
+        self.assertEqual(visible_trip(self.user, self.client_id).pk, TelemetryTrip.objects.get().pk)
 
     def test_points_deduplication_and_measurements(self):
         self.put()
@@ -258,6 +271,15 @@ class TelemetryTests(TransactionTestCase):
         self.assert_error(self.put(), 503, "rate_limit_unavailable")
         self.assertFalse(TelemetryTrip.objects.exists())
 
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "driver-hanko"})
+    def test_blank_device_label_is_rejected(self, _hanko):
+        response = self.client.post(
+            "/api/v1/me/device-tokens",
+            json={"label": "   "},
+            headers={"Authorization": "Bearer hanko"},
+        )
+        self.assert_error(response, 422, "validation_error")
+
     @patch("api.telemetry.upsert_trip", side_effect=RuntimeError("secret token and coordinates"))
     def test_unexpected_failure_is_sanitized_and_retryable(self, _upsert):
         with self.assertLogs("api.main", level="ERROR") as logs:
@@ -312,6 +334,31 @@ class TelemetryTests(TransactionTestCase):
         self.membership.delete()
         self.assert_error(self.client.get(point_url, headers=headers), 404, "trip_not_found")
 
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "driver-hanko"})
+    def test_scoped_web_reads_reject_unknown_car(self, _hanko):
+        response = self.client.get(f"/api/v1/cars/{uuid4()}/trips", headers={"Authorization": "Bearer hanko"})
+        self.assert_error(response, 404, "car_not_found")
+
+    def test_non_sensitive_middleware_errors_are_not_sanitized(self):
+        request = Request(
+            {
+                "type": "http",
+                "method": "GET",
+                "path": "/health/live",
+                "headers": [],
+                "query_string": b"",
+                "scheme": "http",
+                "server": ("testserver", 80),
+                "client": ("127.0.0.1", 1234),
+            }
+        )
+
+        async def failing_call_next(_request):
+            raise RuntimeError("not telemetry")
+
+        with self.assertRaisesRegex(RuntimeError, "not telemetry"):
+            asyncio.run(protect_telemetry_responses(request, failing_call_next))
+
     def test_database_uniqueness_and_car_deletion(self):
         self.put()
         self.points([self.point])
@@ -326,6 +373,35 @@ class TelemetryTests(TransactionTestCase):
         self.assertFalse(TelemetryTrip.objects.exists())
         self.assertFalse(TelemetryPoint.objects.exists())
         self.assertTrue(DeviceToken.objects.exists())
+
+    def test_upsert_post_create_collision_hides_inaccessible_vehicle(self):
+        other = ShopUser.objects.create_user(username="other")
+        other_fleet = Fleet.objects.create(name="Other fleet", created_by=other)
+        FleetMembership.objects.create(user=other, fleet=other_fleet, role=FleetMembership.ROLE_OWNER)
+        other_car = Car.objects.create(fleet=other_fleet, make="Ford", model="Fiesta", vin="1HGCM82633A004353")
+        collision = TelemetryTrip.objects.create(
+            client_trip_id=uuid4(), car=other_car, vin=other_car.vin, started_at=self.start
+        )
+        queryset = type("LockedQuerySet", (), {"get": lambda _self, pk: collision})()
+        with (
+            patch.object(TelemetryTrip.objects, "get_or_create", return_value=(collision, False)),
+            patch.object(TelemetryTrip.objects, "select_for_update", return_value=queryset),
+        ):
+            with self.assertRaisesRegex(TelemetryError, "Vehicle not found"):
+                upsert_trip(self.user, uuid4(), {"vin": self.car.vin, "started_at": self.start})
+
+    def test_upsert_post_create_collision_rejects_vin_mismatch(self):
+        second_car = Car.objects.create(fleet=self.fleet, make="Ford", model="Fiesta", vin="1HGCM82633A004353")
+        collision = TelemetryTrip.objects.create(
+            client_trip_id=uuid4(), car=second_car, vin=second_car.vin, started_at=self.start
+        )
+        queryset = type("LockedQuerySet", (), {"get": lambda _self, pk: collision})()
+        with (
+            patch.object(TelemetryTrip.objects, "get_or_create", return_value=(collision, False)),
+            patch.object(TelemetryTrip.objects, "select_for_update", return_value=queryset),
+        ):
+            with self.assertRaisesRegex(TelemetryError, "already bound"):
+                upsert_trip(self.user, uuid4(), {"vin": self.car.vin, "started_at": self.start})
 
     def test_postgresql_concurrent_creation_and_point_counts(self):
         if connection.vendor != "postgresql":

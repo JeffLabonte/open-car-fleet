@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-29 -->
+
 # Vehicle telemetry API v1
 
 Status: active. The ingestion interface matches Android open-car-hud; changes
@@ -26,8 +28,8 @@ or authenticate through Hanko. Browser token management uses Hanko and the
 existing CSRF rules for cookie-authenticated writes.
 
 The base is the frontend's trusted HTTPS origin plus `/api/v1/telemetry`.
-For the supplied production host:
-`https://xps-server.kanyu-bluegill.ts.net/api/v1/telemetry`.
+For a deployment, append `/api/v1/telemetry` to the configured application
+host.
 This URL is a deployment target, not a claim that this release is live.
 
 ## Lookup

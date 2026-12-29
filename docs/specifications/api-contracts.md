@@ -35,7 +35,7 @@ incremental and must preserve the Django behaviour until cutover.
 ## Initial runtime endpoints
 
 Vehicle GPS/OBD ingestion and device authentication are specified in
-[Vehicle telemetry API v1](https://github.com/JeffLabonte/open-car-fleet/blob/main/specifications/telemetry-api-contract.md).
+[Vehicle telemetry API v1](telemetry-api-contract.md).
 This device-only surface is separate from the Hanko browser API below.
 
 - `GET /health/live` is public and only reports process liveness.

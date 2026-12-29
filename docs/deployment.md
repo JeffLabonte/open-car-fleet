@@ -161,7 +161,7 @@ screenshots. Configure it through the web profile/open-car-hud settings.
 
 Disable telemetry access logs and preserve `Cache-Control: no-store` through
 any additional proxy. No location/request bodies or device tokens should be
-sent to analytics or logs. See the [telemetry contract](https://github.com/JeffLabonte/open-car-fleet/blob/main/specifications/telemetry-api-contract.md)
+sent to analytics or logs. See the [telemetry contract](specifications/telemetry-api-contract.md)
 for retention and map privacy. Roll back images/gateway configuration using
 the existing release/snapshot procedure; the additive telemetry tables can
 remain during an application rollback without modifying car mileage.
