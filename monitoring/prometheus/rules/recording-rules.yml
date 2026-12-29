@@ -1,0 +1,41 @@
+groups:
+  - name: open-car-fleet-red
+    interval: 30s
+    rules:
+      - record: open_car_fleet:http_request_rate5m
+        expr: sum by (service) (rate(open_car_fleet_http_requests_total[5m]))
+      - record: open_car_fleet:http_error_rate5m
+        expr: |
+          sum by (service) (rate(open_car_fleet_http_requests_total{outcome=~"client_error|explicit_error|implicit_invalid|policy_violation"}[5m]))
+          /
+          clamp_min(sum by (service) (rate(open_car_fleet_http_requests_total[5m])), 1)
+      - record: open_car_fleet:http_request_duration_seconds:p50_success5m
+        expr: |
+          histogram_quantile(0.50, sum by (le, service) (
+            rate(open_car_fleet_http_request_duration_seconds_bucket{outcome="success"}[5m])
+          ))
+      - record: open_car_fleet:http_request_duration_seconds:p95_success5m
+        expr: |
+          histogram_quantile(0.95, sum by (le, service) (
+            rate(open_car_fleet_http_request_duration_seconds_bucket{outcome="success"}[5m])
+          ))
+      - record: open_car_fleet:http_request_duration_seconds:p99_success5m
+        expr: |
+          histogram_quantile(0.99, sum by (le, service) (
+            rate(open_car_fleet_http_request_duration_seconds_bucket{outcome="success"}[5m])
+          ))
+      - record: open_car_fleet:http_request_duration_seconds:p50_failed5m
+        expr: |
+          histogram_quantile(0.50, sum by (le, service) (
+            rate(open_car_fleet_http_request_duration_seconds_bucket{outcome=~"client_error|explicit_error|implicit_invalid|policy_violation"}[5m])
+          ))
+      - record: open_car_fleet:http_request_duration_seconds:p95_failed5m
+        expr: |
+          histogram_quantile(0.95, sum by (le, service) (
+            rate(open_car_fleet_http_request_duration_seconds_bucket{outcome=~"client_error|explicit_error|implicit_invalid|policy_violation"}[5m])
+          ))
+      - record: open_car_fleet:http_request_duration_seconds:p99_failed5m
+        expr: |
+          histogram_quantile(0.99, sum by (le, service) (
+            rate(open_car_fleet_http_request_duration_seconds_bucket{outcome=~"client_error|explicit_error|implicit_invalid|policy_violation"}[5m])
+          ))
