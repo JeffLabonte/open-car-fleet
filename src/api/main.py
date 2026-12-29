@@ -4,7 +4,7 @@ import os
 from uuid import UUID
 
 import django
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, status
 from fastapi.exceptions import RequestValidationError
@@ -206,6 +206,16 @@ def _form_values(payload: object, existing: object | None = None) -> dict:
     return values
 
 
+def _validated_external_links(links: list[str]) -> list[str]:
+    try:
+        return [validate_external_link(link) for link in links]
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "validation_error", "message": str(exc)},
+        ) from exc
+
+
 @app.get(
     "/api/v1/fleets/{fleet_id}",
     response_model=FleetResponse,
@@ -390,8 +400,13 @@ def report_create(car_id: UUID, payload: ReportWrite, user: CurrentUser) -> Repo
         raise _form_error(form)
     staged = _staged(user, payload.staged_attachment_ids)
     with transaction.atomic():
-        report = create_report(user, car, **form.cleaned_data)
-        save_attachments(report, [], [validate_external_link(link) for link in payload.external_links], staged=staged)
+        report_values = {
+            field: value
+            for field, value in form.cleaned_data.items()
+            if field not in {"external_links", "attachments", "staged_attachments"}
+        }
+        report = create_report(user, car, **report_values)
+        save_attachments(report, [], _validated_external_links(payload.external_links), staged=staged)
     return _report_response(report)
 
 
@@ -412,7 +427,7 @@ def report_update(report_id: int, payload: ReportWrite, user: CurrentUser) -> Re
     staged = _staged(user, payload.staged_attachment_ids)
     with transaction.atomic():
         report = form.save()
-        save_attachments(report, [], [validate_external_link(link) for link in payload.external_links], staged=staged)
+        save_attachments(report, [], _validated_external_links(payload.external_links), staged=staged)
     return _report_response(report)
 
 
@@ -484,7 +499,7 @@ def _save_inspection_payload(
         save_attachments(
             inspection,
             [],
-            form.cleaned_data.get("external_links", []),
+            _validated_external_links(form.cleaned_data.get("external_links", [])),
             staged=_staged(user, payload.staged_attachment_ids),
         )
     return inspection

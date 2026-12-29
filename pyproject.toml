@@ -21,7 +21,7 @@ dependencies = [
     "prometheus-client (>=0.22,<1.0)",
     "fastapi (>=0.170,<0.171)",
     "uvicorn (>=0.58,<0.59)",
-    "python-multipart (>=0.0.20,<0.0.21)",
+    "python-multipart (>=0.0.37,<0.0.38)",
 ]
 
 [build-system]

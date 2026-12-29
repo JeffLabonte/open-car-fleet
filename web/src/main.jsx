@@ -148,13 +148,13 @@ function MaintenancePanel({ carId }) {
       <button type="button" onClick={() => setDraft('document')}>{t('documents')} +</button>
     </div></div>
     {error && <p role="alert">{error}</p>}
-    {draft === 'job' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); create('work-jobs', { title: form.get('title'), notes: form.get('notes'), status: 'pending', urgency: 'ahead', required_items: [] }, jobs.reload); }}>
+    {draft === 'job' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); void create('work-jobs', { title: form.get('title'), notes: form.get('notes'), status: 'pending', urgency: 'ahead', required_items: [] }, jobs.reload); }}>
       <label>{t('title')}<input name="title" required /></label><label>{t('notes')}<textarea name="notes" /></label><button className="button" type="submit">{t('save')}</button>
     </form>}
-    {draft === 'report' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); create('reports', { job_name: form.get('title'), date_done: new Date().toISOString().slice(0, 10), note: form.get('notes') }, reports.reload); }}>
+    {draft === 'report' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); void create('reports', { job_name: form.get('title'), date_done: new Date().toISOString().slice(0, 10), note: form.get('notes') }, reports.reload); }}>
       <label>{t('title')}<input name="title" required /></label><label>{t('notes')}<textarea name="notes" /></label><button className="button" type="submit">{t('save')}</button>
     </form>}
-    {draft === 'document' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); create('documents', { title: form.get('title'), content: form.get('notes') }, documents.reload); }}>
+    {draft === 'document' && <form className="form-card" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); void create('documents', { title: form.get('title'), content: form.get('notes') }, documents.reload); }}>
       <label>{t('title')}<input name="title" required /></label><label>{t('notes')}<textarea name="notes" /></label><button className="button" type="submit">{t('save')}</button>
     </form>}
     {draft === 'inspection' && <InspectionDraft carId={carId} onSaved={() => { inspections.reload(); setDraft(null); }} />}
