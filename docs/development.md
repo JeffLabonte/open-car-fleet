@@ -11,6 +11,20 @@ You need Python >= 3.12, Poetry, and a container runtime (Docker with the Compos
 Install them automatically with:
 
 ```bash
+
+The initial React web shell has an independent local workflow:
+
+```bash
+npm ci
+npm run web:dev
+npm run web:build
+```
+
+`npm run check` includes the React production build. The generated
+`web/dist/` directory is a build artifact and is not committed. The shell is
+not the production traffic path yet; see the
+[React web shell architecture note](architecture/react-web-shell.md) for the
+incremental migration boundary.bash
 make install-prereqs
 ```
 
