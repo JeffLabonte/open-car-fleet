@@ -12,3 +12,5 @@ RUN pip install --no-cache-dir poetry==2.5.1 \
     && rm -rf /root/.cache/pip /root/.cache/pypoetry
 
 WORKDIR /workspace
+
+USER vscode
