@@ -1648,14 +1648,14 @@ docs = ["sphinx", "sphinx-rtd-theme"]
 
 [[package]]
 name = "pytest-env"
-version = "1.10.0"
+version = "1.11.2"
 description = "Set environment variables for pytest sessions."
 optional = false
 python-versions = ">=3.11"
 groups = ["test"]
 files = [
-    {file = "pytest_env-1.10.0-py3-none-any.whl", hash = "sha256:89d59cd294511eaec60d4586c80ce0670d1bdb719f5f22fc9855a8ab24324a6e"},
-    {file = "pytest_env-1.10.0.tar.gz", hash = "sha256:6c91d02b954d34b18c8868d0535443eaf3c4987ecaa9c6f5a3e1050895545bb3"},
+    {file = "pytest_env-1.11.2-py3-none-any.whl", hash = "sha256:5f39891c1778f3e422df1585c93a6e7e7efed87007afa4a01b32e0a3b7c64bd5"},
+    {file = "pytest_env-1.11.2.tar.gz", hash = "sha256:c5f77ab5512351059ab8d49e163e13207ca31bb36355a07ae590cc813fdbe0ba"},
 ]
 
 [package.dependencies]
@@ -2306,4 +2306,4 @@ h11 = ">=0.16.0,<1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "2467453c9c9d4fa31f797bea2ede4fc9ea53b1df418a40e12a69cd32be0085bb"
+content-hash = "7065f4757b74ad83a14367a97faa0448c78a200aa9359ba0de99e87ad8d0afb1"
