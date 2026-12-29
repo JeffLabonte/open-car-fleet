@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-29 -->
+
 # ADR 0002: Durable database-backed worker jobs
 
 ## Decision

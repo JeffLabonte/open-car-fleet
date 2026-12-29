@@ -82,8 +82,7 @@ services:
     environment:
       - PYTHONPATH=/app/src
       - RATELIMIT_CACHE_URL=redis://cache:6379/0
-    env_file:
-      - ./src/.env
+    env_file: ./src/.env
     depends_on:
       db:
         condition: service_healthy

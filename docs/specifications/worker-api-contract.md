@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-29 -->
+
 # Worker job contract
 
 `WorkerJob` rows have a `kind`, JSON `payload`, optional unique

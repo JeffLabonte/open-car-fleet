@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-29 -->
+
 # Worker service
 
 The `worker` Compose service runs `python manage.py worker` and processes durable
