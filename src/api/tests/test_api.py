@@ -42,6 +42,14 @@ class APITests(TransactionTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ready"})
 
+    @patch("api.main.connection")
+    def test_readiness_fails_closed(self, connection):
+        connection.ensure_connection.side_effect = RuntimeError("database down")
+        response = self.api_client.get("/health/ready")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["code"], "database_unavailable")
+
     def test_protected_endpoint_requires_authentication(self):
         response = self.api_client.get("/api/v1/me")
 
@@ -84,6 +92,30 @@ class APITests(TransactionTestCase):
         )
         self.assertEqual(cars.status_code, 200)
         self.assertEqual(cars.json()[0]["id"], str(self.car.pk))
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_session_cookie_authenticates_the_api(self, _validate):
+        response = self.api_client.get("/api/v1/me", cookies={"hanko_session_token": "valid-token"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["username"], "api-user")
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    @patch("api.rate_limit.REQUESTS_PER_WINDOW", 0)
+    def test_rate_limit_returns_429(self, _validate):
+        response = self.api_client.get("/api/v1/me", headers={"Authorization": "Bearer valid-token"})
+
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json()["error"]["code"], "rate_limited")
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_rate_limit_fails_closed_when_cache_is_unavailable(self, _validate):
+        with patch("api.rate_limit.caches") as cache_registry:
+            cache_registry.__getitem__.side_effect = RuntimeError("redis down")
+            response = self.api_client.get("/api/v1/me", headers={"Authorization": "Bearer valid-token"})
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["code"], "rate_limit_unavailable")
 
     @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
     def test_unknown_fleet_is_not_disclosed(self, _validate):
