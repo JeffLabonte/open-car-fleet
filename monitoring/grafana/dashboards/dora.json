@@ -1,0 +1,58 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [{"expr": "open_car_fleet_dora_deployment_frequency_total{environment=\"production\"}", "legendFormat": "{{service}}", "refId": "A"}],
+      "title": "Deployment frequency",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0},
+      "id": 2,
+      "targets": [{"expr": "open_car_fleet_dora_change_lead_time_seconds_mean{environment=\"production\"}", "legendFormat": "{{service}}", "refId": "A"}],
+      "title": "Change lead time (first commit to live)",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
+      "id": 3,
+      "targets": [{"expr": "open_car_fleet_dora_change_fail_rate{environment=\"production\"}", "legendFormat": "{{service}}", "refId": "A"}],
+      "title": "Change fail rate",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 4,
+      "targets": [{"expr": "open_car_fleet_dora_failed_deployment_recovery_time_seconds_mean{environment=\"production\"}", "legendFormat": "{{service}}", "refId": "A"}],
+      "title": "Failed deployment recovery time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 5,
+      "targets": [{"expr": "open_car_fleet_dora_deployment_rework_rate{environment=\"production\"}", "legendFormat": "{{service}}", "refId": "A"}],
+      "title": "Deployment rework rate",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["open-car-fleet", "delivery", "service"],
+  "templating": {"list": []},
+  "time": {"from": "now-30d", "to": "now"},
+  "title": "Open Car Fleet - DORA",
+  "uid": "open-car-fleet-dora",
+  "version": 1
+}

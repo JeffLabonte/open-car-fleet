@@ -5,6 +5,25 @@
     state: directory
     mode: '0750'
 
+- name: Read deployment commit SHA from source checkout
+  ansible.builtin.command: git -C "{{ playbook_dir }}/.." rev-parse HEAD
+  register: deployment_commit
+  delegate_to: localhost
+  become: false
+  changed_when: false
+
+- name: Read first commit timestamp for deployment
+  ansible.builtin.shell: git -C "{{ playbook_dir }}/.." log --reverse --format=%cI "{{ deployment_commit.stdout }}" | head -n1
+  register: deployment_first_commit
+  delegate_to: localhost
+  become: false
+  changed_when: false
+
+- name: Set deployment ledger facts
+  ansible.builtin.set_fact:
+    deployment_commit_sha: "{{ deployment_commit.stdout }}"
+    deployment_first_commit_at: "{{ deployment_first_commit.stdout }}"
+
 - name: Synchronize application source to remote host
   ansible.posix.synchronize:
     src: "{{ playbook_dir }}/../"

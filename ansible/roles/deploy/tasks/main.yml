@@ -7,6 +7,31 @@
     group: systemd-journal
     mode: '2750'
 
+- name: Ensure deployment ledger directory exists
+  ansible.builtin.file:
+    path: /var/lib/open-car-fleet
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Record planned production deployment
+  ansible.builtin.command: >
+    python3 {{ app_dir }}/scripts/record-deployment.py
+    --ledger /var/lib/open-car-fleet/deployments.jsonl append
+    --deployment-id {{ deployment_commit_sha }}-{{ ansible_date_time.epoch }}
+    --service open-car-fleet
+    --environment production
+    --release {{ deployment_commit_sha[:12] }}
+    --commit-sha {{ deployment_commit_sha }}
+    --first-commit-at {{ deployment_first_commit_at }}
+    --phase planned
+    --planned
+    --started-at {{ ansible_date_time.iso8601 }}
+    --outcome planned
+  register: deployment_plan
+  changed_when: true
+
 - name: Ensure node exporter textfile collector directory exists
   ansible.builtin.file:
     path: /var/lib/node_exporter/textfile_collector
@@ -83,6 +108,34 @@
   retries: 10
   delay: 3
   until: django_readiness.rc == 0
+
+- name: Record live production deployment
+  ansible.builtin.command: >
+    python3 {{ app_dir }}/scripts/record-deployment.py
+    --ledger /var/lib/open-car-fleet/deployments.jsonl append
+    --deployment-id {{ deployment_commit_sha }}-{{ ansible_date_time.epoch }}
+    --service open-car-fleet
+    --environment production
+    --release {{ deployment_commit_sha[:12] }}
+    --commit-sha {{ deployment_commit_sha }}
+    --first-commit-at {{ deployment_first_commit_at }}
+    --phase completed
+    --planned
+    --started-at {{ ansible_date_time.iso8601 }}
+    --live-at {{ ansible_date_time.iso8601 }}
+    --completed-at {{ ansible_date_time.iso8601 }}
+    --outcome success
+    --verification-result readiness
+    --parent-event-id {{ (deployment_plan.stdout | from_json).event_id }}
+  changed_when: true
+
+- name: Refresh DORA Prometheus metrics
+  ansible.builtin.command: >
+    python3 {{ app_dir }}/scripts/record-deployment.py
+    --ledger /var/lib/open-car-fleet/deployments.jsonl report
+    --format prometheus
+    --output /var/lib/node_exporter/textfile_collector/open_car_fleet_dora.prom
+  changed_when: true
 
 - name: Schedule stale staged attachment cleanup
   ansible.builtin.cron:
