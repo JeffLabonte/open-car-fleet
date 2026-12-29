@@ -1,4 +1,4 @@
-<!-- docs-review: 2026-12-28 -->
+<!-- docs-review: 2026-12-29 -->
 
 # Open Car Fleet
 
@@ -12,8 +12,10 @@ maintenance work, and record completed service reports.
 | --- | --- |
 | Set up a development environment | [Development guide](development.md) |
 | Deploy the application | [Deployment](deployment.md) |
+| Operate, back up, or restore production | [Operations runbooks](operations/backup-restore.md) |
 | Run management commands | [Management commands](management-commands.md) |
 | Understand security operations | [Security](security/secrets-management.md) |
+| Troubleshoot the full stack | [Troubleshooting](operations/troubleshooting.md) |
 | Review architectural decisions | [Architecture ADRs](adr/0001-react-fastapi-worker-modularization.md) |
 | Understand the migration map | [Target architecture](architecture/target-architecture.md) |
 
@@ -34,3 +36,8 @@ and link health so operational instructions do not silently drift.
 
 When a change affects user-visible behaviour, operations, security, deployment,
 or developer workflow, update the relevant guide in the same pull request.
+
+The [service ownership guide](architecture/service-ownership.md) links the
+React/FastAPI/worker ADRs, [API contract](specifications/api-contracts.md),
+[worker contract](specifications/worker-api-contract.md), and staged
+cutover/deprecation policy.

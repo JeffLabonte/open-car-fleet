@@ -1,4 +1,4 @@
-<!-- docs-review: 2026-12-28 -->
+<!-- docs-review: 2026-12-29 -->
 
 # Deployment
 
@@ -214,6 +214,11 @@ See [ADR 0003](adr/0003-staged-web-cutover.md) and the
 monitoring requirements, rollback triggers, and deprecation window. Django
 templates, static assets, and request-serving dependencies are deliberately
 retained until that window and its evidence review are complete.
+
+The [service ownership guide](architecture/service-ownership.md) defines which
+runtime owns each responsibility. The [migration runbook](architecture/migrations.md)
+defines backward-compatible schema sequencing. Monitoring access is governed
+by the [Tailscale-only monitoring rules](security/tailscale-monitoring.md).
 
 ## Registry-based deploys (future)
 

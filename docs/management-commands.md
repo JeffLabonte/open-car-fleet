@@ -1,4 +1,4 @@
-<!-- docs-review: 2026-12-28 -->
+<!-- docs-review: 2026-12-29 -->
 
 # Management commands
 
@@ -51,6 +51,55 @@ Promote an existing user to mechanic:
 ```bash
 poetry run python src/manage.py convert_user_to_mechanic <email>
 ```
+
+## worker and healthcheck_worker
+
+The production worker runs the durable PostgreSQL-backed job loop:
+
+```bash
+poetry run python src/manage.py worker --list
+poetry run python src/manage.py worker --once --max-jobs 20
+poetry run python src/manage.py worker --retry-failed --once
+poetry run python src/manage.py healthcheck_worker
+```
+
+`worker --poll-seconds 2` is the Compose default. Use `--once` for a bounded
+operator action; do not run two ad-hoc workers against the same schedule
+without an idempotency key. See the [worker contract](specifications/worker-api-contract.md)
+and [worker operations](operations/worker.md).
+
+## purge_staged_attachments
+
+Remove unclaimed staged uploads after their retention window:
+
+```bash
+poetry run python src/manage.py purge_staged_attachments
+```
+
+Production schedules this through the running web image. It is safe to run
+manually after confirming the target environment and current upload activity.
+
+## send_test_email
+
+Send a controlled test message without exposing credentials:
+
+```bash
+poetry run python src/manage.py send_test_email \
+  --to <operator-address> \
+  --from <verified-sender> \
+  --backend <backend-path>
+```
+
+Use the local test backend unless delivery is explicitly being verified.
+Never put a provider token in command arguments or paste delivery output into
+public documentation.
+
+## restore_db
+
+`restore_db` is the container-level database/media recovery adapter. Production
+recovery should use the coordinated
+[backup and restore runbook](operations/backup-restore.md), which creates
+safety snapshots and restores both persistent stores.
 
 # CSV import schemas
 
