@@ -17,6 +17,21 @@ AppRole credentials, provider identity subjects, email addresses, or raw
 provider exception text. Rate-limit records intentionally omit client IP
 addresses.
 
+## Request correlation logs
+
+The `request` logger emits one JSON `request_completed` event per request to
+the container's standard output. Each event includes a validated `X-Request-ID`
+value (generated when the client value is absent or invalid), route template,
+method, status class, duration, outcome, and release. Request IDs are response
+headers so an operator can correlate a tailnet request with its Loki event and
+Prometheus series without logging a user identity.
+
+The monitoring Compose overlay runs Promtail against the Docker socket and
+sends container logs to the private Loki service. Grafana's request-log
+dashboard formats only the allowlisted fields. Never add cookies, authorization
+headers, request bodies, VINs, email addresses, or exception text to these
+events.
+
 ## Production operations
 
 With `DEBUG=False`, the application sends only the `security` logger to the

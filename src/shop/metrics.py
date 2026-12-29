@@ -1,3 +1,4 @@
+import logging
 import os
 import time
 from collections.abc import Callable
@@ -7,6 +8,7 @@ from django.http import HttpRequest, HttpResponse
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
 metrics_registry = CollectorRegistry()
+request_logger = logging.getLogger("request")
 
 SERVICE = "web"
 ENVIRONMENT = os.environ.get("ENVIRONMENT", "development" if settings.DEBUG else "production")
@@ -113,6 +115,22 @@ def observe_request(request: HttpRequest, response: HttpResponse, duration: floa
             method=method,
             release=RELEASE,
         ).inc()
+    request_logger.info(
+        "request_completed",
+        extra={
+            "structured": {
+                "event": "request_completed",
+                "request_id": getattr(request, "correlation_id", ""),
+                "route": route,
+                "method": method,
+                "status": response.status_code,
+                "status_class": status_class,
+                "duration_ms": round(duration * 1000, 3),
+                "outcome": outcome,
+                "release": RELEASE,
+            }
+        },
+    )
 
 
 class MetricsMiddleware:
@@ -132,6 +150,22 @@ class MetricsMiddleware:
                 method=request.method,
                 release=RELEASE,
             ).inc()
+            request_logger.info(
+                "request_completed",
+                extra={
+                    "structured": {
+                        "event": "request_completed",
+                        "request_id": getattr(request, "correlation_id", ""),
+                        "route": route,
+                        "method": request.method,
+                        "status": 500,
+                        "status_class": "5xx",
+                        "duration_ms": round((time.perf_counter() - started) * 1000, 3),
+                        "outcome": "explicit_error",
+                        "release": RELEASE,
+                    }
+                },
+            )
             raise
         observe_request(request, response, time.perf_counter() - started)
         return response

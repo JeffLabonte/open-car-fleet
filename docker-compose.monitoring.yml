@@ -27,6 +27,20 @@ services:
     networks:
       - monitoring-network
 
+  promtail:
+    image: docker.io/grafana/promtail:3.5.0
+    command: -config.file=/etc/promtail/promtail.yml
+    depends_on:
+      loki:
+        condition: service_healthy
+    volumes:
+      - ./monitoring/loki/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - promtail_positions:/tmp
+    networks:
+      - monitoring-network
+
   prometheus:
     image: docker.io/prom/prometheus:v3.5.0
     command:
@@ -80,6 +94,7 @@ volumes:
   prometheus_data:
   alertmanager_data:
   loki_data:
+  promtail_positions:
 
 networks:
   monitoring-network:
