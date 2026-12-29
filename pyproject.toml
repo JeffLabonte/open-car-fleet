@@ -19,6 +19,8 @@ dependencies = [
     "django-ratelimit (>=4.1.0,<5.0.0)",
     "redis (>=5.0,<7.0)",
     "prometheus-client (>=0.22,<1.0)",
+    "fastapi (>=0.115,<1.0)",
+    "uvicorn[standard] (>=0.34,<1.0)",
 ]
 
 [build-system]
@@ -26,6 +28,7 @@ requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.poetry.group.test.dependencies]
+httpx = ">=0.28,<1.0"
 pytest-cov = ">=7.0.0,<8.0.0"
 pytest-bdd = ">=9.0.1,<10.0.0"
 pytest-django = ">=4.11.0,<5.0.0"
