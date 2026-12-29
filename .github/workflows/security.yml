@@ -54,7 +54,7 @@ jobs:
         run: semgrep scan --config p/python --config p/django --sarif --output security-artifacts/semgrep.sarif
       - name: Code-health metrics
         run: python3 scripts/code_health_metrics.py --repo . --output security-artifacts/code-health.prom
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: security-and-health-${{ github.run_id }}
@@ -80,7 +80,7 @@ jobs:
           output: trivy-results.sarif
           severity: CRITICAL,HIGH
           ignore-unfixed: true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: container-and-secret-scan-${{ github.run_id }}
