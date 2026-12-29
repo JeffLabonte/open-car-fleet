@@ -53,6 +53,28 @@ If SonarCloud still reports these CI findings after a fresh scan, review them as
 
 If a future dependency lacks a compatible wheel, replace it or explicitly review and document an exception; do not silently disable the wheel-only policy.
 
+## Local security scans
+
+Install the project's dependencies with `poetry install --no-root`, install
+[OWASP ZAP](https://www.zaproxy.org/download/) and a compatible Java runtime,
+then run `make install-hooks`. The pre-commit hooks run Semgrep with the same
+Python and Django rules used in CI, followed by a passive ZAP scan. Set
+`ZAP_PATH` to the ZAP `zap.sh` executable if it is not on `PATH`; set
+`JAVA_HOME` if Java is not on `PATH`. The first Semgrep run installs its
+isolated hook dependencies and downloads its rules.
+
+Run both scans on demand with `poetry run pre-commit run --all-files`. Findings
+are printed but do not block commits; missing tools, scan errors and incomplete
+scans do. The ZAP hook starts a temporary, localhost-only Django instance with a
+fresh SQLite database and test settings. It excludes environment files, media,
+imports, databases and symlinks from its source copy, and removes the temporary
+files after the scan. ZAP runs in silent mode, does not submit forms or perform
+active attacks, and scopes its spider to the local instance.
+
+The dynamic scan covers only unauthenticated pages under test settings; its
+findings do not establish production behaviour or cover authenticated routes.
+Review the reports rather than treating a passing hook as a security guarantee.
+
 ## Makefile targets
 
 Use the Makefile to install dependencies, run migrations, start the app, and run tests:
