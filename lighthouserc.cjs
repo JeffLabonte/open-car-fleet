@@ -5,6 +5,9 @@ module.exports = {
       startServerReadyPattern: 'Starting development server at',
       url: ['http://127.0.0.1:8000/login/'],
       numberOfRuns: 1,
+      settings: {
+        chromeFlags: '--no-sandbox --disable-dev-shm-usage',
+      },
       budgets: ['./lighthouse-budget.json'],
     },
     assert: {

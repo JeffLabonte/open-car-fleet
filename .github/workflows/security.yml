@@ -1,0 +1,88 @@
+name: Security and engineering health
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  dependency-and-sast:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:44@sha256:b189269dfee735c54ebcd3b4e43ff2dc0d4a4b07855468970217c9df57968eb0 # 44
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - run: dnf install -y ca-certificates git nodejs npm python3 python3-pip
+      - name: Restore Git history when checkout used the archive fallback
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -d .git ]; then
+            exit 0
+          fi
+          git init
+          git config --global --add safe.directory "$PWD"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags origin "${GITHUB_SHA}"
+          git checkout --force --detach "${GITHUB_SHA}"
+      - run: "python3 -m pip install --no-cache-dir --only-binary :all: poetry==2.5.1 pip-audit semgrep"
+      - run: "poetry config installer.only-binary :all:"
+      - run: poetry install --no-interaction --no-ansi --no-root
+      - run: mkdir -p security-artifacts
+      - name: Python dependency audit
+        run: |
+          set +e
+          poetry run pip-audit --format=json --output=security-artifacts/pip-audit.json
+          status=$?
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+      - name: JavaScript dependency audit
+        run: |
+          set +e
+          npm audit --json > security-artifacts/npm-audit.json
+          status=$?
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+      - name: SAST scan
+        run: semgrep scan --config p/python --config p/django --sarif --output security-artifacts/semgrep.sarif
+      - name: Code-health metrics
+        run: python3 scripts/code_health_metrics.py --repo . --output security-artifacts/code-health.prom
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-and-health-${{ github.run_id }}
+          path: security-artifacts/
+          retention-days: 30
+
+  secret-and-container-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Container filesystem scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-results.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: container-and-secret-scan-${{ github.run_id }}
+          path: trivy-results.sarif
+          retention-days: 30
