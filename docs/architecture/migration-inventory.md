@@ -19,7 +19,7 @@ future issues can update this page when a slice moves.
 | Attachments and documents | `src/shop/models/attachment.py`, `src/shop/views/attachments.py`, `src/car_docs/` | API upload/download policy plus media adapter | Keep `/attachments/...` permission-checked serving and `car_docs` routes during cutover |
 | Imports and exports | `src/shop/importers.py`, `src/shop/exporters.py`, management commands and web views | Worker jobs with API initiation/status | Commands remain compatibility adapters; job records provide retry/status seam |
 | Invitations and email | `FleetInvitation`, `src/shop/models/fleet.py`, MailerSend integration | Shared invitation service plus worker notification job | Preserve expiry, role, deduplication, and email failure semantics |
-| Health and metrics | `src/shop/views/health.py`, `src/shop/metrics.py`, monitoring Compose overlay | Each service plus tailnet-only monitoring | Keep metric names and bounded labels stable across implementation changes |
+| Health and metrics | `src/shop/views/health.py`, `src/shop/metrics.py`, monitoring Compose overlay | Each service plus tailnet-only monitoring | Keep metric names and bounded labels stable across implementation changes; cutover gates emit private rollback metrics |
 | Backups and restore | `scripts/backup-*.sh`, `restore_db`, Ansible backup role | Deployment/operations ownership | Existing snapshots and restore command remain authoritative |
 
 ## HTTP surface inventory
@@ -79,6 +79,15 @@ assigned directly to `window.location`.
   management command; record idempotency keys before enabling retries.
 - **Deployment seam:** retain the previous image, deployment ledger entry,
   smoke checks, and rollback verification procedure.
+
+## Cutover status
+
+Issue #177 adds a checked-in shadow route, a React promotion route, and a
+Django rollback route in the web image. The Django service, templates, static
+assets, authentication bridge, media serving, and dependencies remain
+intentional rollback components. Promotion requires the evidence and
+deprecation-window review in [the cutover runbook](../operations/cutover.md);
+this issue does not retire them.
 
 ## Explicit open decisions for the next issues
 

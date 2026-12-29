@@ -83,7 +83,7 @@ make ansible-ping
 make ansible-deploy
 ```
 
-The playbook installs Docker, syncs the project source, uploads the env file, validates the Compose graph, takes safety snapshots when an existing release is running, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, waits for every service health check, fixes media ownership, and configures hourly backups. The public application binding remains the loopback-only React delivery port; route cutover is not enabled by this issue.
+The playbook installs Docker, syncs the project source, uploads the env file, validates the Compose graph, takes safety snapshots when an existing release is running, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, waits for every service health check, fixes media ownership, and configures hourly backups. The default route state is the auditable shadow configuration. Promote only after the [cutover gates](operations/cutover.md) pass by selecting `WEB_CUTOVER_MODE=react` and `WEB_NGINX_CONFIG=nginx.conf.react`; rollback selects `WEB_CUTOVER_MODE=django` and `WEB_NGINX_CONFIG=nginx.conf.rollback`. Keep Django running in both states.
 
 > **Database secrets:** `docker-compose.prod.yml` mounts a dedicated `src/.env.database` file into the Postgres container. Ansible generates this file on the server from `src/.env` during deploy, so it contains only `POSTGRES_*` variables and the password always matches the application containers.
 >
@@ -125,6 +125,11 @@ scripts publish success, last-run, last-success, size, and restore-drill
 metrics through the node-exporter textfile collector; exporter files and
 container logs must remain restricted to the monitoring host and authorized
 tailnet operators.
+
+Ansible copies the non-secret `WEB_CUTOVER_MODE` and `WEB_NGINX_CONFIG` values
+into `.env.monitoring` because Compose interpolation uses that file during a
+production deploy. Keep those values aligned; the checked-in configurations
+are the only supported route choices.
 
 ## Rate-limit cache and staged uploads
 
@@ -203,6 +208,12 @@ same recovery point and verify Vault/secret access before restarting services.
 See [the architecture decision](adr/0001-react-fastapi-worker-modularization.md)
 and [the API contract index](specifications/api-contracts.md) for the
 incremental cutover and compatibility boundaries.
+
+See [ADR 0003](adr/0003-staged-web-cutover.md) and the
+[cutover runbook](operations/cutover.md) for the evidence format, private
+monitoring requirements, rollback triggers, and deprecation window. Django
+templates, static assets, and request-serving dependencies are deliberately
+retained until that window and its evidence review are complete.
 
 ## Registry-based deploys (future)
 

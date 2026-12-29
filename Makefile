@@ -1,4 +1,4 @@
-.PHONY: install install-prereqs install-hooks db-up db-wait db-stop db-reset db-snapshot migrate run compose-config validate-deployment compose-up compose-down compose-logs web-build test test-serial test-profile test-fast test-bdd test-coverage test-e2e js-check check-migrations translations check-tailscale ansible-ping ansible-deploy deploy backup backup-media backup-database lint lint-fix format format-check
+.PHONY: install install-prereqs install-hooks db-up db-wait db-stop db-reset db-snapshot migrate run compose-config validate-deployment cutover-gate compose-up compose-down compose-logs web-build test test-serial test-profile test-fast test-bdd test-coverage test-e2e js-check check-migrations translations check-tailscale ansible-ping ansible-deploy deploy backup backup-media backup-database lint lint-fix format format-check
 
 POETRY ?= poetry
 PYTHON ?= $(POETRY) run python
@@ -125,6 +125,10 @@ validate-deployment:
 	fi; \
 	docker compose config --quiet; \
 	docker compose -f docker-compose.prod.yml config --quiet
+
+cutover-gate:
+	@test -n "$(EVIDENCE)" || (echo "EVIDENCE=path/to/cutover-evidence.json is required" >&2; exit 2)
+	$(PYTHON) scripts/cutover-gate.py --evidence "$(EVIDENCE)" $(if $(METRICS_OUTPUT),--prometheus-output "$(METRICS_OUTPUT)",)
 
 compose-up:
 	docker compose up --build -d

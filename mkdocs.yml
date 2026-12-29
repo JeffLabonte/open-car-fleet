@@ -44,6 +44,7 @@ nav:
       - Management commands: management-commands.md
   - Operations:
       - Deployment: deployment.md
+      - Web cutover gates and rollback: operations/cutover.md
       - FinOps, incidents, and capacity: operations/finops-incidents-capacity.md
   - Security:
       - Secrets management: security/secrets-management.md
@@ -52,6 +53,7 @@ nav:
       - Privacy-safe UX metrics: privacy/ux-metrics.md
   - Architecture:
       - React/FastAPI/worker modularization ADR: adr/0001-react-fastapi-worker-modularization.md
+      - Staged web cutover ADR: adr/0003-staged-web-cutover.md
       - Target architecture and service boundaries: architecture/target-architecture.md
       - Migration inventory and dependency slices: architecture/migration-inventory.md
       - React web shell: architecture/react-web-shell.md
