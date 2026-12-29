@@ -30,7 +30,7 @@ jobs:
       image: fedora:44@sha256:b189269dfee735c54ebcd3b4e43ff2dc0d4a4b07855468970217c9df57968eb0 # 44
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: dnf install -y ca-certificates chromium git nodejs npm python3 python3-pip
+      - run: dnf install -y ca-certificates chromium git nodejs npm procps-ng python3 python3-pip
       - run: "python3 -m pip install --no-cache-dir --only-binary :all: poetry==2.5.1"
       - run: "poetry config installer.only-binary :all:"
       - run: poetry install --no-interaction --no-ansi --no-root
