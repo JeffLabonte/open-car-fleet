@@ -60,13 +60,16 @@ During deploy, Ansible derives `src/.env.database` from this file on the
 server, so the DB container receives only `POSTGRES_*` variables and stays in
 sync with the web container.
 
-Using a secure editor, set a strong `DJANGO_SECRET_KEY` and, when email delivery
-is enabled, `MAILERSEND_API_TOKEN` in the generated env file. The Ansible env
-role requires `DJANGO_SECRET_KEY` and `DEBUG=False`, uploads the file with mode
-`0600`, and Compose passes the environment file to the web service. Never
-commit the production env file or expose its values in command arguments or
-logs. See [Secrets management](security/secrets-management.md) for the
-required values, rotation procedure, and verification checklist.
+Using a secure editor, set a strong `DJANGO_SECRET_KEY`,
+`GRAFANA_ADMIN_PASSWORD`, and, when email delivery is enabled,
+`MAILERSEND_API_TOKEN` in the generated env file. Set `GRAFANA_ROOT_URL` to the
+HTTPS MagicDNS URL used for Grafana. The Ansible env role requires
+`DJANGO_SECRET_KEY`, `GRAFANA_ADMIN_PASSWORD`, and `DEBUG=False`, uploads the
+application env file with mode `0600`, and derives a separate monitoring env
+file containing only the Grafana settings. Never commit production env files
+or expose their values in command arguments or logs. See [Secrets
+management](security/secrets-management.md) for the required values, rotation
+procedure, and verification checklist.
 
 ## 4. Test connectivity
 

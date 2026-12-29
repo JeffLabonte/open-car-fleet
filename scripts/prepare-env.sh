@@ -17,6 +17,8 @@ Options:
   --csrf-trusted-origins "<list>" Space/comma-separated CSRF trusted origins
   --from-email "<addr>"           DEFAULT_FROM_EMAIL (address on the verified MailerSend domain)
   --server-email "<addr>"         SERVER_EMAIL for Django-internal mail (default: DEFAULT_FROM_EMAIL)
+  --grafana-admin-password <pass> Grafana administrator password
+  --grafana-root-url <url>        Grafana external HTTPS URL
   --trusted-proxy <bool>          Trust X-Forwarded-Proto from reverse proxy (default: True)
   --postgres-db <name>            Postgres DB name (default: open_garage)
   --postgres-user <user>          Postgres user (default: open_garage_user)
@@ -38,6 +40,8 @@ DJANGO_ALLOWED_HOSTS="localhost 127.0.0.1"
 CSRF_TRUSTED_ORIGINS=""
 DEFAULT_FROM_EMAIL=""
 SERVER_EMAIL=""
+GRAFANA_ADMIN_PASSWORD=""
+GRAFANA_ROOT_URL="http://localhost:3000/"
 DJANGO_TRUSTED_PROXY="True"
 POSTGRES_DB="open_garage"
 POSTGRES_USER="open_garage_user"
@@ -74,6 +78,14 @@ while [[ $# -gt 0 ]]; do
       ;;
     --server-email)
       SERVER_EMAIL="${2:-}"
+      shift 2
+      ;;
+    --grafana-admin-password)
+      GRAFANA_ADMIN_PASSWORD="${2:-}"
+      shift 2
+      ;;
+    --grafana-root-url)
+      GRAFANA_ROOT_URL="${2:-}"
       shift 2
       ;;
     --trusted-proxy)
@@ -149,6 +161,8 @@ updates = {
     "MAILERSEND_API_TOKEN": "",
     "DEFAULT_FROM_EMAIL": r"${DEFAULT_FROM_EMAIL}",
     "SERVER_EMAIL": r"${SERVER_EMAIL}",
+    "GRAFANA_ADMIN_PASSWORD": r"${GRAFANA_ADMIN_PASSWORD}",
+    "GRAFANA_ROOT_URL": r"${GRAFANA_ROOT_URL}",
     "DJANGO_TRUSTED_PROXY": r"${DJANGO_TRUSTED_PROXY}",
     "POSTGRES_DB": r"${POSTGRES_DB}",
     "POSTGRES_USER": r"${POSTGRES_USER}",
