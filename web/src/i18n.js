@@ -36,6 +36,21 @@ const englishMessages = {
   noFleets: 'No fleets yet.',
   noCars: 'No cars yet.',
   required: 'This field is required.',
+  maintenance: 'Maintenance',
+  workJobs: 'Work jobs',
+  reports: 'Reports',
+  inspections: 'Inspections',
+  documents: 'Documents',
+  add: 'Add',
+  title: 'Title',
+  notes: 'Notes',
+  status: 'Status',
+  saveDraft: 'Save draft',
+  finalize: 'Finalize',
+  noMaintenance: 'No maintenance records yet.',
+  noInspections: 'No inspections yet.',
+  noDocuments: 'No documents yet.',
+  attachment: 'Attachment',
 };
 
 const frenchValues = [
@@ -76,6 +91,21 @@ const frenchValues = [
   'Aucune flotte.',
   'Aucun véhicule.',
   'Ce champ est requis.',
+  'Entretien',
+  'Travaux',
+  'Rapports',
+  'Inspections',
+  'Documents',
+  'Ajouter',
+  'Titre',
+  'Notes',
+  'État',
+  'Enregistrer le brouillon',
+  'Finaliser',
+  'Aucun entretien.',
+  'Aucune inspection.',
+  'Aucun document.',
+  'Pièce jointe',
 ];
 
 const messages = {

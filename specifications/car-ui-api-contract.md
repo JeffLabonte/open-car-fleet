@@ -93,3 +93,28 @@ The versioned API exposes this scoped flow beside the existing Django routes:
 The React shell uses these endpoints for dashboard, fleet, and car pages.
 Existing Django routes remain active as the rollback path; API errors use the
 `{"error": {"code": "...", "message": "..."}}` envelope.
+
+## Maintenance and document migration slice
+
+Car detail maintenance resources are available through the same authenticated,
+fleet-scoped API:
+
+- `GET|POST /api/v1/cars/{car_id}/work-jobs` and `PATCH
+  /api/v1/work-jobs/{id}` reuse `WorkJobForm` and the shared domain service.
+- `GET|POST /api/v1/cars/{car_id}/reports` and `PATCH
+  /api/v1/reports/{id}` preserve assignment mutual exclusion and expose only
+  permission-checked attachment metadata.
+- `GET|POST /api/v1/cars/{car_id}/inspections`, `PATCH
+  /api/v1/inspections/{id}`, `POST /api/v1/inspections/{id}/finalize`, and
+  `DELETE` support draft autosave while finalized history remains immutable.
+- `GET|POST /api/v1/cars/{car_id}/documents`, `PATCH|DELETE
+  /api/v1/documents/{id}` reuse car-document authorization.
+- `POST /api/v1/attachments/staged` applies the existing extension, MIME,
+  magic-byte, per-file, and per-user staged quota checks. Files are claimed by
+  an authorized parent; media continues to be served only by Django's
+  permission-checked attachment route.
+
+The React car page renders loading, error, and empty states for each resource,
+offers localized maintenance/document forms, and autosaves inspection drafts.
+The existing Django maintenance, inspection, attachment, and document routes
+remain enabled as the rollback path.

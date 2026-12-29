@@ -28,6 +28,16 @@ rollback. See the
 [React web shell architecture note](architecture/react-web-shell.md) for the
 incremental migration boundary.
 
+The car page also exercises the maintenance migration slice: work jobs,
+reports, inspections (including draft autosave/finalization), unified staged
+attachments, and car documents use `/api/v1`. Run the focused checks when
+changing this surface:
+
+```bash
+poetry run pytest -q src/api/tests/test_api.py
+npm run check
+```
+
 ```bash
 make install-prereqs
 ```
