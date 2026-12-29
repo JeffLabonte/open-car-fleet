@@ -1,5 +1,6 @@
 exclude = [
   "^https://your-hanko-api-url\\.hanko\\.io",
+  "^https://jefflabonte\\.github\\.io/open-car-fleet/?$",
 ]
 exclude_path = [
   "src/.env",
