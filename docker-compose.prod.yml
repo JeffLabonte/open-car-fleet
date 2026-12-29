@@ -73,6 +73,33 @@ services:
           cpus: '2.0'
           memory: 1G
 
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app/src
+    command: python manage.py worker --poll-seconds 2
+    environment:
+      - PYTHONPATH=/app/src
+      - RATELIMIT_CACHE_URL=redis://cache:6379/0
+    env_file:
+      - ./src/.env
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    stop_grace_period: 30s
+    volumes:
+      - media_volume:/app/src/media
+    networks:
+      - open-car-fleet-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+
 volumes:
   postgres_data:
   media_volume:
