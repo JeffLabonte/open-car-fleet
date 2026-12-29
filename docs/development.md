@@ -1,4 +1,4 @@
-<!-- docs-review: 2026-12-28 -->
+<!-- docs-review: 2026-12-29 -->
 
 # Development guide
 
@@ -11,6 +11,8 @@ You need Python >= 3.12, Poetry, and a container runtime (Docker with the Compos
 Install them automatically with:
 
 ```bash
+make install-prereqs
+```
 
 The initial React web shell has an independent local workflow:
 
@@ -58,11 +60,7 @@ fleet role checks, invitation email matching, and expiry. The React shell keeps
 loading, error, empty, and localized states while Django remains the login,
 callback, logout, and rollback authority.
 
-```bash
-make install-prereqs
-```
-
-This runs `scripts/install-prereqs.sh`, which supports:
+`make install-prereqs` runs `scripts/install-prereqs.sh`, which supports:
 
 - **macOS** via Homebrew (`brew install python@3.12`, `poetry`, Docker Desktop cask).
 - **Linux** via `apt` (Ubuntu/Debian), `dnf` (Fedora/RHEL), or `pacman` (Arch).
@@ -213,6 +211,10 @@ Browser setup:
 ### CI
 
 CI is `.github/workflows/test.yml`: the unit suite runs in Fedora and a separate PR job installs Firefox with `browser-actions/setup-firefox@v1` before running `make test-e2e`.
+
+The API contract/parity job also runs `src/api/tests/test_api.py`,
+`src/shop/tests/test_health.py`, `src/shop/tests/test_worker.py`, and staged
+attachment tests. Use those focused tests when changing the migration seam.
 
 ## Documentation site
 
