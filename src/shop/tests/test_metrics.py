@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from shop.metrics import record_policy_violation
+from shop.metrics import record_policy_violation, record_web_vital
 
 
 class MetricsEndpointTests(TestCase):
@@ -31,3 +31,26 @@ class MetricsEndpointTests(TestCase):
     def test_policy_metric_rejects_unbounded_identifiers(self):
         with self.assertRaises(ValueError):
             record_policy_violation("email@example.com")
+
+    def test_ux_event_accepts_only_bounded_web_vital_payloads(self):
+        response = self.client.post(
+            reverse("shop-ux-event"),
+            data='{"type":"web_vital","metric":"LCP","value":1.2,"device_class":"desktop"}',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 204)
+        metrics = self.client.get(reverse("metrics")).content.decode()
+        self.assertIn('metric="LCP"', metrics)
+        self.assertIn('device_class="desktop"', metrics)
+
+    def test_ux_event_rejects_pii_shaped_or_unbounded_values(self):
+        response = self.client.post(
+            reverse("shop-ux-event"),
+            data='{"type":"web_vital","metric":"email","value":1,"device_class":"desktop"}',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        with self.assertRaises(ValueError):
+            record_web_vital("LCP", 601, "desktop")

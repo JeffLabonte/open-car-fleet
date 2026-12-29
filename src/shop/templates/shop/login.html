@@ -20,7 +20,7 @@
     <h1 class="title">{% translate 'Sign in' %}</h1>
     <p class="subtitle">{% translate 'You must be signed in to view the shop.' %}</p>
 
-    <div id="hanko-auth-container">
+    <div id="hanko-auth-container" data-heart-click="sign_in">
       {% if hanko_api_url %}
         <hanko-login></hanko-login>
       {% else %}

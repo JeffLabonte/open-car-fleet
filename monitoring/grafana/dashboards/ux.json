@@ -1,0 +1,49 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [{"expr": "open_car_fleet:web_vital_p75", "legendFormat": "{{metric}} / {{device_class}}", "refId": "A"}],
+      "title": "Web Vitals p75 by device class",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "targets": [{"expr": "open_car_fleet:api_error_rate5m", "legendFormat": "{{consumer_class}}", "refId": "A"}],
+      "title": "API 4xx/5xx rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 3,
+      "targets": [{"expr": "open_car_fleet:api_ttfc_p75", "legendFormat": "{{consumer_class}} / {{device_class}}", "refId": "A"}],
+      "title": "API time to first call p75",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 4,
+      "targets": [{"expr": "open_car_fleet:heart_action_rate5m", "legendFormat": "{{action}} / {{outcome}} / {{device_class}}", "refId": "A"}],
+      "title": "Privacy-safe HEART action rate",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["open-car-fleet", "ux", "privacy-safe"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "title": "Open Car Fleet - Web UX and HEART",
+  "uid": "open-car-fleet-ux",
+  "version": 1
+}

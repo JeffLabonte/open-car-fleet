@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="csrf-token" content="{{ csrf_token }}" />
     {% block title %}<title>{{ title|default:'Open Car Fleet' }}</title>{% endblock %}
     <link rel="icon" href="{% static 'logo.png' %}" type="image/png" />
     <link rel="stylesheet" href="{% static 'shop/css/tokens.css' %}" />
@@ -11,9 +12,10 @@
     <link rel="stylesheet" href="{% static 'shop/css/layout.css' %}" />
     <link rel="stylesheet" href="{% static 'shop/css/components.css' %}" />
     <script src="{% static 'shop/js/app.js' %}" defer></script>
+    <script src="{% static 'shop/js/web_vitals.js' %}" defer></script>
     {% block head_extra %}{% endblock %}
   </head>
-  <body>
+  <body data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}">
     <a class="skip-link" href="#main-content">{% translate 'Skip to main content' %}</a>
     <div class="app-shell">
       {% if request.user.is_authenticated %}

@@ -98,3 +98,31 @@ groups:
             /
             clamp_min(sum by (service, environment) (rate(open_car_fleet_http_requests_total[6h])), 1)
           ) / 0.001
+      - record: open_car_fleet:web_vital_p75
+        expr: |
+          histogram_quantile(
+            0.75,
+            sum by (le, metric, device_class) (
+              rate(open_car_fleet_web_vital_seconds_bucket[30m])
+            )
+          )
+      - record: open_car_fleet:heart_action_rate5m
+        expr: |
+          sum by (action, outcome, device_class) (
+            rate(open_car_fleet_heart_actions_total[5m])
+          )
+      - record: open_car_fleet:api_error_rate5m
+        expr: |
+          sum by (service, consumer_class) (
+            rate(open_car_fleet_api_requests_total{status_class=~"4xx|5xx"}[5m])
+          )
+          /
+          clamp_min(sum by (service, consumer_class) (rate(open_car_fleet_api_requests_total[5m])), 1)
+      - record: open_car_fleet:api_ttfc_p75
+        expr: |
+          histogram_quantile(
+            0.75,
+            sum by (le, consumer_class, device_class) (
+              rate(open_car_fleet_api_time_to_first_call_seconds_bucket[30m])
+            )
+          )

@@ -81,6 +81,7 @@ from shop.views.known_shops import (
     known_shop_update,
 )
 from shop.views.onboarding import welcome_view
+from shop.views.ux import ux_event
 
 __all__ = [
     "ATTACHMENT_USER_STAGED_QUOTA_BYTES",
@@ -148,4 +149,5 @@ __all__ = [
     "workjob_create",
     "workjob_status_update",
     "workjob_update",
+    "ux_event",
 ]

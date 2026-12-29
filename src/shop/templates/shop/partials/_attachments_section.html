@@ -25,7 +25,7 @@ upload component. Include at the bottom of every create/update form.
     </ul>
   </div>
 {% endif %}
-<div class="field" data-testid="attachment-upload-section"
+<div class="field" data-testid="attachment-upload-section" data-heart-click="attachment_upload"
      data-upload-url="{% url 'shop-attachment-upload' %}"
      data-delete-url="{% url 'shop-attachment-delete' 0 %}"
      data-staged-list-url="{% url 'shop-attachment-staged-list' %}"

@@ -48,6 +48,7 @@ nav:
       - Secrets management: security/secrets-management.md
       - Audit logging: security/audit-logging.md
       - Vulnerability log: security/vulnerability-log.md
+      - Privacy-safe UX metrics: privacy/ux-metrics.md
   - Architecture:
       - React/FastAPI/worker modularization ADR: adr/0001-react-fastapi-worker-modularization.md
   - Reference:
