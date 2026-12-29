@@ -1,9 +1,7 @@
 from typing import Any
 
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 
-from shop.models.car import Car
 from shop.models.fleet import Fleet, KnownShop
 from shop.permissions import (
     FleetSharingPermissions,
@@ -12,16 +10,23 @@ from shop.permissions import (
     user_can_view_fleet,  # noqa: F401
 )
 from shop.services.attachments import save_attachments  # noqa: F401
+from shop.services.authorization import (
+    can_manage_known_shop,
+    car_docs_for_user,
+    cars_for_user,
+    fleets_for_user,
+    known_shops_for_user,
+)
 
 SELECTED_FLEET_ID_SESSION_KEY = "selected_fleet_id"
 
 
 def user_cars_queryset(user: Any):
-    return Car.objects.filter(fleet__members=user).distinct()
+    return cars_for_user(user)
 
 
 def user_fleets_queryset(user: Any):
-    return Fleet.objects.filter(members=user).distinct()
+    return fleets_for_user(user)
 
 
 def set_selected_fleet(request: Any, fleet: Fleet) -> None:
@@ -73,15 +78,13 @@ def get_selected_fleet_for_user(request: Any) -> Fleet | None:
 
 
 def user_car_docs_queryset(user: Any):
-    from car_docs.models import CarDoc
-
-    return CarDoc.objects.filter(car__fleet__members=user).distinct()
+    return car_docs_for_user(user)
 
 
 def user_known_shops_queryset(user: Any):
     """Return unowned directory entries and shops owned by the user."""
-    return KnownShop.objects.filter(Q(created_by__isnull=True) | Q(created_by=user)).distinct()
+    return known_shops_for_user(user)
 
 
 def user_can_manage_known_shop(user: Any, shop: KnownShop) -> bool:
-    return bool(getattr(user, "is_staff", False) or shop.created_by_id == getattr(user, "pk", None))
+    return can_manage_known_shop(user, shop)
