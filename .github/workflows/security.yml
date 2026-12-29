@@ -33,6 +33,7 @@ jobs:
           git config --global --add safe.directory "$PWD"
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git fetch --no-tags origin "${GITHUB_SHA}"
+          git clean -fdx
           git checkout --detach "${GITHUB_SHA}"
       - run: "python3 -m pip install --no-cache-dir --only-binary :all: poetry==2.5.1 pip-audit semgrep"
       - run: "poetry config installer.only-binary :all:"
