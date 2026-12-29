@@ -174,6 +174,7 @@ class TestDeploymentHardening(TestCase):
 
         self.assertIn("USER nginx", dockerfile)
         self.assertIn("EXPOSE 8080", dockerfile)
+        self.assertIn("COPY --from=web-build /web/web/dist /usr/share/nginx/html", dockerfile)
         self.assertIn("pid /tmp/nginx.pid;", nginx)
         self.assertIn("listen 8080;", nginx)
         self.assertIn('"127.0.0.1:8000:8080"', compose)
