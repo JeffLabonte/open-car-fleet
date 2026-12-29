@@ -129,6 +129,10 @@ services:
         condition: service_healthy
       django:
         condition: service_healthy
+    environment:
+      WEB_CUTOVER_MODE: ${WEB_CUTOVER_MODE:-shadow}
+      WEB_NGINX_CONFIG: ${WEB_NGINX_CONFIG:-nginx.conf}
+    command: ["/usr/local/bin/open-car-fleet-web"]
     ports:
       - "127.0.0.1:8000:8080"
     networks:
