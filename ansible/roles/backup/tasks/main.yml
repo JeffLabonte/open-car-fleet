@@ -9,15 +9,16 @@
   loop:
     - /opt/backups/media
     - /opt/backups/database
+    - /var/lib/open-car-fleet/tmp
 
 - name: Archive existing host media into initial backup
   ansible.builtin.shell: |
     set -euo pipefail
     TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-    tar czf /opt/backups/media/snapshot-${TIMESTAMP}.tar.gz -C /opt/open-car-fleet/src/media .
-    rm -rf /opt/open-car-fleet/src/media
+    tar czf /opt/backups/media/snapshot-${TIMESTAMP}.tar.gz -C {{ app_dir }}/src/media .
+    rm -rf {{ app_dir }}/src/media
   args:
-    removes: /opt/open-car-fleet/src/media
+    removes: "{{ app_dir }}/src/media"
 
 - name: Ensure scripts directory exists
   ansible.builtin.file:
@@ -43,6 +44,30 @@
     group: root
     mode: '0750'
 
+- name: Install restore script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../scripts/restore-from-snapshot.sh"
+    dest: "{{ app_dir }}/scripts/restore-from-snapshot.sh"
+    owner: "{{ ansible_user }}"
+    group: root
+    mode: '0750'
+
+- name: Install rollback verification script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../scripts/rollback-verify.sh"
+    dest: "{{ app_dir }}/scripts/rollback-verify.sh"
+    owner: "{{ ansible_user }}"
+    group: root
+    mode: '0750'
+
+- name: Install release rollback script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../scripts/rollback-release.sh"
+    dest: "{{ app_dir }}/scripts/rollback-release.sh"
+    owner: "{{ ansible_user }}"
+    group: root
+    mode: '0750'
+
 - name: Install backup cron jobs
   ansible.builtin.cron:
     name: "{{ item.name }}"
@@ -55,9 +80,9 @@
     job: "{{ item.job }}"
   loop:
     - name: "Open Car Fleet - media backup"
-      job: "/opt/open-car-fleet/scripts/backup-media.sh >> /var/log/open-car-fleet-backup.log 2>&1"
+      job: "{{ app_dir }}/scripts/backup-media.sh >> /var/log/open-car-fleet-backup.log 2>&1"
     - name: "Open Car Fleet - database backup"
-      job: "/opt/open-car-fleet/scripts/backup-database.sh >> /var/log/open-car-fleet-backup.log 2>&1"
+      job: "{{ app_dir }}/scripts/backup-database.sh >> /var/log/open-car-fleet-backup.log 2>&1"
 
 - name: Ensure backup log file exists
   ansible.builtin.file:

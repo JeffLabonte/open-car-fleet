@@ -5,6 +5,37 @@
     state: directory
     mode: '0750'
 
+- name: Ensure release archive directory exists
+  ansible.builtin.file:
+    path: /var/lib/open-car-fleet/releases
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Archive the previous release before synchronizing source
+  ansible.builtin.shell: |
+    set -euo pipefail
+    if test -f "{{ app_dir }}/docker-compose.prod.yml"; then
+      tar czf "/var/lib/open-car-fleet/releases/previous-{{ ansible_date_time.epoch }}.tar.gz" \
+        --exclude='./.env' --exclude='./.env.*' --exclude='./src/.env*' \
+        --exclude='./media' --exclude='./src/media' --exclude='./db_backups' \
+        --exclude='./node_modules' --exclude='./__pycache__' \
+        -C "{{ app_dir }}" .
+    fi
+  args:
+    executable: /bin/bash
+  changed_when: true
+
+- name: Retain the three most recent release archives
+  ansible.builtin.shell: |
+    set -euo pipefail
+    find /var/lib/open-car-fleet/releases -maxdepth 1 -type f -name 'previous-*.tar.gz' \
+      -printf '%T@ %p\n' | sort -nr | tail -n +4 | cut -d' ' -f2- | xargs -r rm -f
+  args:
+    executable: /bin/bash
+  changed_when: true
+
 - name: Read deployment commit SHA from source checkout
   ansible.builtin.command: git -C "{{ playbook_dir }}/.." rev-parse HEAD
   register: deployment_commit

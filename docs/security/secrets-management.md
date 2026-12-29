@@ -18,6 +18,15 @@ GRAFANA_ROOT_URL=https://<monitoring-tailnet-hostname>/
 MAILERSEND_API_TOKEN=<optional-mailersend-token>
 ```
 
+Ansible validates `HANKO_API_URL`, `POSTGRES_DB`, `POSTGRES_USER`, and
+`POSTGRES_PASSWORD` as required deployment inputs, rejects the development
+database password placeholder, and uploads the file with mode `0600`.
+Production currently uses the environment-backed secret contract from the
+main branch; no Vault client or Vault values are injected into images or
+Compose. If an external Vault/AppRole workflow is introduced, it must resolve
+these values before the protected env file is handed to Ansible and must not
+change the database/media ownership or rollback procedures.
+
 `DJANGO_SECRET_KEY` must be non-empty and must not use a development
 placeholder. `MAILERSEND_API_TOKEN` is required only when email delivery is
 enabled. The Postgres service remains separate and receives only the

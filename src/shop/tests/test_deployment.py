@@ -186,6 +186,48 @@ class TestDeploymentHardening(TestCase):
         self.assertIn("run --rm django", ansible)
         self.assertIn("exec -T django", ansible)
 
+    def test_production_compose_covers_every_modular_service(self):
+        compose = (REPO_ROOT / "docker-compose.prod.yml").read_text()
+        for service in ("db:", "cache:", "api:", "django:", "web:", "worker:"):
+            self.assertIn(f"  {service}", compose)
+        for target in ("api", "django", "web", "worker"):
+            self.assertIn(f"target: {target}", compose)
+        self.assertEqual(compose.count("logging: *default-logging"), 6)
+        self.assertIn("media_volume:/app/src/media", compose)
+        self.assertIn("condition: service_healthy", compose)
+        self.assertIn('"127.0.0.1:8000:8080"', compose)
+
+    def test_production_deploy_validates_and_snapshots_before_starting_release(self):
+        deploy = (REPO_ROOT / "ansible/roles/deploy/tasks/main.yml").read_text()
+        self.assertLess(
+            deploy.index("Validate production Compose configuration"),
+            deploy.index("Build and start infrastructure"),
+        )
+        self.assertIn("backup-database.sh", deploy)
+        self.assertIn("backup-media.sh", deploy)
+        self.assertIn("Wait for all production services to report healthy", deploy)
+
+    def test_backup_role_installs_recovery_scripts_with_restricted_permissions(self):
+        backup = (REPO_ROOT / "ansible/roles/backup/tasks/main.yml").read_text()
+        self.assertIn("restore-from-snapshot.sh", backup)
+        self.assertIn("rollback-verify.sh", backup)
+        self.assertIn("rollback-release.sh", backup)
+        self.assertIn("mode: '0750'", backup)
+
+    def test_deploy_archives_previous_release_without_secrets_or_media(self):
+        app = (REPO_ROOT / "ansible/roles/app/tasks/main.yml").read_text()
+        self.assertIn("previous-{{ ansible_date_time.epoch }}.tar.gz", app)
+        self.assertIn("--exclude='./src/.env*'", app)
+        self.assertIn("--exclude='./src/media'", app)
+
+    def test_restore_requires_safety_snapshots_before_reset(self):
+        restore = (REPO_ROOT / "scripts/restore-from-snapshot.sh").read_text()
+        self.assertLess(
+            restore.index("Creating safety backups"),
+            restore.index("Resetting Postgres volume"),
+        )
+        self.assertIn("refusing to reset volumes", restore)
+
     def test_rsync_excludes_ansible_and_env_files(self):
         tasks = REPO_ROOT / "ansible" / "roles" / "app" / "tasks" / "main.yml"
         self.assertTrue(tasks.exists())

@@ -6,8 +6,11 @@ set -euo pipefail
 
 BACKUP_DIR="/opt/backups/media"
 METRICS_DIR="${BACKUP_METRICS_DIR:-/var/lib/node_exporter/textfile_collector}"
-COMPOSE_FILE="/opt/open-car-fleet/docker-compose.prod.yml"
-TEMP_DIR="$(mktemp -d)"
+APP_DIR="${APP_DIR:-/opt/open-car-fleet}"
+COMPOSE_FILE="${COMPOSE_FILE:-$APP_DIR/docker-compose.prod.yml}"
+TEMP_ROOT="${BACKUP_TEMP_DIR:-/var/lib/open-car-fleet/tmp}"
+mkdir -p "$TEMP_ROOT"
+TEMP_DIR="$(mktemp -d "$TEMP_ROOT/media-backup.XXXXXXXX")"
 MEDIA_DIR="$TEMP_DIR/media"
 MANIFEST="$TEMP_DIR/manifest.sha512"
 BACKUP_SUCCESS=0
