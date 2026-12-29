@@ -1,0 +1,46 @@
+{
+  "name": "Open Car Fleet Copilot Sandbox",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "runArgs": [
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges:true",
+    "--pids-limit=256",
+    "--memory=4g",
+    "--cpus=2",
+    "--read-only",
+    "--tmpfs=/tmp:rw,noexec,nosuid,size=512m",
+    "--tmpfs=/var/tmp:rw,noexec,nosuid,size=256m"
+  ],
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "workspaceFolder": "/workspace",
+  "remoteEnv": {
+    "HOME": "/home/vscode",
+    "NODE_OPTIONS": "--max-old-space-size=2048"
+  },
+  "postCreateCommand": "test ! -e /home/vscode/.ssh && test ! -e /home/vscode/.aws && test ! -e /home/vscode/.config/gh && test ! -e /run/host-services/ssh-auth.sock && test ! -e /var/run/docker.sock && echo 'Sandbox ready; host credential paths and the Docker socket are absent.'",
+  "mounts": [
+    "source=${devcontainerId}-vscode-home,target=/home/vscode,type=volume"
+  ],
+  "forwardPorts": [],
+  "portsAttributes": {},
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "chat.tools.autoApprove": false,
+        "chat.tools.terminal.autoApprove": {},
+        "chat.mcp.autostart": "never",
+        "security.workspace.trust.enabled": true,
+        "terminal.integrated.defaultProfile.linux": "bash"
+      },
+      "extensions": [
+        "GitHub.copilot",
+        "GitHub.copilot-chat"
+      ]
+    }
+  }
+}
