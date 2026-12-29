@@ -10,7 +10,9 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import json
 import os
+from datetime import datetime, timezone
 from logging.handlers import SysLogHandler
 from pathlib import Path
 
@@ -21,6 +23,18 @@ from django.utils.translation import gettext_lazy as _
 class SecuritySysLogHandler(SysLogHandler):
     def handleError(self, record):
         pass
+
+
+class StructuredRequestFormatter:
+    def format(self, record):
+        payload = {
+            "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        payload.update(getattr(record, "structured", {}))
+        return json.dumps(payload, separators=(",", ":"), sort_keys=True)
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -207,6 +221,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.middleware.locale.LocaleMiddleware",
+    "shop.middleware.CorrelationIdMiddleware",
     "shop.metrics.MetricsMiddleware",
     "shop.middleware.HankoAuthenticationMiddleware",
     "shop.middleware.RatelimitMiddleware",
@@ -356,6 +371,9 @@ LOGGING = {
             "format": "{levelname} {asctime} {name} {message}",
             "style": "{",
         },
+        "request": {
+            "()": "settings.settings.StructuredRequestFormatter",
+        },
     },
     "handlers": {
         "security_console": {
@@ -376,10 +394,20 @@ LOGGING = {
             if not DEBUG
             else {}
         ),
+        "request_console": {
+            "level": "INFO",
+            "class": "logging.StreamHandler",
+            "formatter": "request",
+        },
     },
     "loggers": {
         "security": {
             "handlers": ["security_console"] if DEBUG else ["security_syslog"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "request": {
+            "handlers": ["request_console"],
             "level": "INFO",
             "propagate": False,
         },

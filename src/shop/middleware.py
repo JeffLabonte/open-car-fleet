@@ -1,5 +1,7 @@
 import logging
+import re
 import time
+import uuid
 from functools import wraps
 from typing import Any, Callable, Optional, cast
 
@@ -13,6 +15,8 @@ from django_ratelimit.exceptions import Ratelimited
 from shop.auth import HankoAuthenticationError, complete_hanko_login, fetch_hanko_userinfo
 
 security_log = logging.getLogger("security")
+
+REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 
 PUBLIC_PATHS = {
@@ -45,6 +49,18 @@ class RatelimitMiddleware(MiddlewareMixin):
             security_log.warning("rate_limit_exceeded: method=%s route=%s", request.method, route)
             return HttpResponse("Too Many Requests", status=429)
         return None
+
+
+class CorrelationIdMiddleware:
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        candidate = request.headers.get("X-Request-ID", "")
+        request.correlation_id = candidate if REQUEST_ID_PATTERN.fullmatch(candidate) else uuid.uuid4().hex
+        response = self.get_response(request)
+        response["X-Request-ID"] = request.correlation_id
+        return response
 
 
 class ContentSecurityPolicyMiddleware(MiddlewareMixin):

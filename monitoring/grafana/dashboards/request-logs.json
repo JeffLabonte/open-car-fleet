@@ -1,0 +1,26 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "loki", "uid": "Loki"},
+      "gridPos": {"h": 14, "w": 24, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [
+        {
+          "expr": "{service=\"web\"} |= \"request_completed\" | json | line_format \"{{.timestamp}} {{.level}} {{.request_id}} {{.method}} {{.route}} {{.status}} {{.duration_ms}}ms {{.outcome}}\"",
+          "refId": "A"
+        }
+      ],
+      "title": "Redacted request completion events",
+      "type": "logs"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["open-car-fleet", "logs", "security"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "title": "Open Car Fleet - Request logs",
+  "uid": "open-car-fleet-request-logs",
+  "version": 1
+}
