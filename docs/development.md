@@ -38,6 +38,12 @@ poetry run pytest -q src/api/tests/test_api.py
 npm run check
 ```
 
+The auth/profile migration slice uses the same commands. API tests cover
+Hanko identity binding, cookie CSRF enforcement, profile/onboarding validation,
+fleet role checks, invitation email matching, and expiry. The React shell keeps
+loading, error, empty, and localized states while Django remains the login,
+callback, logout, and rollback authority.
+
 ```bash
 make install-prereqs
 ```

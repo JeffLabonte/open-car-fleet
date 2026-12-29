@@ -6,6 +6,7 @@ from uuid import UUID
 import django
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
+from django.urls import reverse
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,13 +24,19 @@ from api.schemas import (  # noqa: E402
     CarResponse,
     CarWrite,
     ErrorResponse,
+    FleetMemberResponse,
     FleetResponse,
     FleetWrite,
     InspectionResponse,
     InspectionWrite,
+    InvitationResponse,
+    InvitationWrite,
+    OnboardingWrite,
     ReportResponse,
     ReportWrite,
+    RoleWrite,
     UserResponse,
+    UserWrite,
     WorkJobResponse,
     WorkJobWrite,
 )
@@ -39,6 +46,8 @@ from shop.forms.car import CarForm  # noqa: E402
 from shop.forms.fleet import FleetForm  # noqa: E402
 from shop.forms.inspection import DraftInspectionPointForm, InspectionPointForm, create_inspection_points  # noqa: E402
 from shop.forms.job import WorkJobForm  # noqa: E402
+from shop.forms.onboarding import OnboardingForm  # noqa: E402
+from shop.forms.profile import ShopUserProfileForm  # noqa: E402
 from shop.forms.report import ReportForm  # noqa: E402
 from shop.models.attachment import Attachment  # noqa: E402
 from shop.models.car import Car  # noqa: E402
@@ -50,6 +59,7 @@ from shop.permissions import FleetSharingPermissions  # noqa: E402
 from shop.services.attachments import ATTACHMENT_USER_STAGED_QUOTA_BYTES, save_attachments  # noqa: E402
 from shop.services.authorization import cars_for_user, fleets_for_user, require_car_access, require_fleet_access  # noqa: E402
 from shop.services.domain import create_car, create_car_doc, create_inspection, create_report, create_work_job  # noqa: E402
+from shop.services.invitations import invite_to_fleet  # noqa: E402
 from shop.validators import validate_external_link  # noqa: E402
 
 app = FastAPI(
@@ -65,7 +75,7 @@ if allowed_origins:
         CORSMiddleware,
         allow_origins=allowed_origins,
         allow_credentials=True,
-        allow_methods=["GET", "OPTIONS"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-CSRFToken"],
     )
 
@@ -113,6 +123,163 @@ def readiness() -> dict[str, str]:
 @app.get("/api/v1/me", response_model=UserResponse, dependencies=[Depends(enforce_rate_limit)], tags=["identity"])
 def me(user: CurrentUser) -> UserResponse:
     return UserResponse.model_validate(user)
+
+
+@app.patch("/api/v1/me", response_model=UserResponse, tags=["identity"])
+def update_me(payload: UserWrite, user: CurrentUser) -> UserResponse:
+    values = {
+        field: getattr(user, field)
+        for field in ("first_name", "last_name", "username", "email", "phone_number", "display_name", "is_mechanic")
+    }
+    values.update(payload.model_dump(exclude_unset=True))
+    form = ShopUserProfileForm(values, instance=user)
+    if not form.is_valid():
+        raise _form_error(form)
+    form.save()
+    return UserResponse.model_validate(user)
+
+
+@app.post("/api/v1/me/onboarding", response_model=UserResponse, tags=["identity"])
+def complete_onboarding(payload: OnboardingWrite, user: CurrentUser) -> UserResponse:
+    form = OnboardingForm(payload.model_dump())
+    if not form.is_valid():
+        raise _form_error(form)
+    user.first_name = form.cleaned_data["first_name"]
+    user.last_name = form.cleaned_data["last_name"]
+    user.username = form.build_username()
+    user.is_mechanic = form.cleaned_data["is_mechanic"]
+    user.onboarding_completed = True
+    user.save(update_fields=["first_name", "last_name", "username", "is_mechanic", "onboarding_completed"])
+    return UserResponse.model_validate(user)
+
+
+def _invitation_response(invitation: object, request: Request | None = None) -> InvitationResponse:
+    accept_url = None
+    if request is not None:
+        accept_url = (
+            f"{str(request.base_url).rstrip('/')}{reverse('shop-fleet-invitation-accept', args=[invitation.token])}"
+        )
+    return InvitationResponse(
+        id=invitation.pk,
+        fleet_id=invitation.fleet_id,
+        invited_email=invitation.invited_email,
+        role=invitation.role,
+        status=invitation.status,
+        message=invitation.message,
+        expires_at=invitation.expires_at,
+        accept_url=accept_url,
+    )
+
+
+@app.get("/api/v1/fleets/{fleet_id}/members", response_model=list[FleetMemberResponse], tags=["fleets"])
+def fleet_members(fleet_id: UUID, user: CurrentUser) -> list[FleetMemberResponse]:
+    fleet = _visible_or_not_found(
+        fleets_for_user(user).filter(pk=fleet_id), code="fleet_not_found", message="Fleet not found."
+    )
+    return [
+        FleetMemberResponse(
+            id=membership.user_id,
+            username=membership.user.username,
+            display_name=membership.user.display_name or membership.user.username,
+            email=membership.user.email,
+            role=membership.role,
+            is_mechanic=membership.user.is_mechanic,
+        )
+        for membership in fleet.memberships.select_related("user").order_by("user__username")
+    ]
+
+
+@app.get("/api/v1/fleets/{fleet_id}/invitations", response_model=list[InvitationResponse], tags=["fleets"])
+def fleet_invitations(fleet_id: UUID, request: Request, user: CurrentUser) -> list[InvitationResponse]:
+    fleet = _visible_or_not_found(
+        fleets_for_user(user).filter(pk=fleet_id), code="fleet_not_found", message="Fleet not found."
+    )
+    if not FleetSharingPermissions(user, fleet).can_manage_members:
+        raise PermissionDenied
+    return [_invitation_response(item, request) for item in fleet.invitations.order_by("-created_at")]
+
+
+@app.post("/api/v1/fleets/{fleet_id}/invitations", response_model=InvitationResponse, status_code=201, tags=["fleets"])
+def create_invitation(
+    fleet_id: UUID, payload: InvitationWrite, request: Request, user: CurrentUser
+) -> InvitationResponse:
+    fleet = _visible_or_not_found(
+        fleets_for_user(user).filter(pk=fleet_id), code="fleet_not_found", message="Fleet not found."
+    )
+    permissions = FleetSharingPermissions(user, fleet)
+    if payload.role not in permissions.can_invite_with_role:
+        raise PermissionDenied
+    if payload.role not in dict(FleetMembership.ROLE_CHOICES):
+        raise HTTPException(status_code=422, detail={"code": "invalid_role", "message": "Invalid fleet role."})
+
+    class _RequestAdapter:
+        def build_absolute_uri(self, path: str) -> str:
+            return f"{str(request.base_url).rstrip('/')}{path}"
+
+    result = invite_to_fleet(
+        _RequestAdapter(),
+        fleet,
+        invited_email=payload.invited_email.strip().lower(),
+        role=payload.role,
+        message=payload.message,
+        invited_by=user,
+        expires_in_days=payload.expires_in_days,
+    )
+    return _invitation_response(result.invitation, request)
+
+
+@app.post("/api/v1/fleet-invitations/{token}/accept", response_model=InvitationResponse, tags=["fleets"])
+def accept_invitation(token: UUID, request: Request, user: CurrentUser) -> InvitationResponse:
+    from django.utils import timezone
+
+    from shop.models.fleet import FleetInvitation
+
+    invitation = _visible_or_not_found(
+        FleetInvitation.objects.select_related("fleet").filter(token=token),
+        code="invitation_not_found",
+        message="Invitation not found.",
+    )
+    if invitation.status != FleetInvitation.STATUS_PENDING or invitation.is_expired:
+        if invitation.status == FleetInvitation.STATUS_PENDING and invitation.is_expired:
+            invitation.status = FleetInvitation.STATUS_EXPIRED
+            invitation.save(update_fields=["status", "updated_at"])
+        raise HTTPException(
+            status_code=410, detail={"code": "invitation_expired", "message": "Invitation is no longer active."}
+        )
+    if invitation.invited_email.casefold() != user.email.casefold():
+        raise PermissionDenied
+    with transaction.atomic():
+        FleetMembership.objects.update_or_create(fleet=invitation.fleet, user=user, defaults={"role": invitation.role})
+        invitation.status = FleetInvitation.STATUS_ACCEPTED
+        invitation.accepted_at = timezone.now()
+        invitation.accepted_by = user
+        invitation.save(update_fields=["status", "accepted_at", "accepted_by", "updated_at"])
+    return _invitation_response(invitation, request)
+
+
+@app.patch("/api/v1/fleets/{fleet_id}/members/{member_id}/role", response_model=FleetMemberResponse, tags=["fleets"])
+def update_member_role(fleet_id: UUID, member_id: int, payload: RoleWrite, user: CurrentUser) -> FleetMemberResponse:
+    fleet = _visible_or_not_found(
+        fleets_for_user(user).filter(pk=fleet_id), code="fleet_not_found", message="Fleet not found."
+    )
+    permissions = FleetSharingPermissions(user, fleet)
+    membership = _visible_or_not_found(
+        fleet.memberships.select_related("user").filter(user_id=member_id),
+        code="member_not_found",
+        message="Member not found.",
+    )
+    if payload.role not in permissions.can_change_role_to or not permissions.can_manage_member(membership.role):
+        raise PermissionDenied
+    membership.role = payload.role
+    membership.save(update_fields=["role", "updated_at"])
+    return FleetMemberResponse(
+        id=membership.user_id,
+        username=membership.user.username,
+        display_name=membership.user.display_name or membership.user.username,
+        email=membership.user.email,
+        role=membership.role,
+        is_mechanic=membership.user.is_mechanic,
+    )
 
 
 @app.get(
