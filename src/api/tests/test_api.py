@@ -48,6 +48,15 @@ class APITests(TransactionTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ready"})
 
+    @patch("api.main.caches")
+    def test_readiness_fails_closed_when_cache_is_unavailable(self, caches):
+        caches.__getitem__.return_value.set.side_effect = ConnectionError("cache down")
+
+        response = self.api_client.get("/health/ready")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["code"], "cache_unavailable")
+
     @patch("api.main.connection")
     def test_readiness_fails_closed(self, connection):
         connection.ensure_connection.side_effect = RuntimeError("database down")

@@ -143,24 +143,48 @@ class TestDeploymentHardening(TestCase):
         compose = REPO_ROOT / "docker-compose.prod.yml"
         self.assertTrue(compose.exists())
         text = compose.read_text()
-        lines = text.splitlines()
-        in_db_service = False
-        db_env_file = None
-        web_env_file = None
-        for line in lines:
-            stripped = line.strip()
-            if stripped.startswith("db:"):
-                in_db_service = True
-            elif stripped.startswith("web:"):
-                in_db_service = False
-            elif stripped.startswith("- ./src/.env"):
-                if in_db_service:
-                    db_env_file = stripped
-                else:
-                    web_env_file = stripped
+        db_section = text.split("\n  cache:", 1)[0]
+        django_section = text.split("\n  django:", 1)[1].split("\n  web:", 1)[0]
+        self.assertIn("- ./src/.env.database", db_section)
+        self.assertIn("- ./src/.env", django_section)
 
-        self.assertEqual(db_env_file, "- ./src/.env.database")
-        self.assertEqual(web_env_file, "- ./src/.env")
+    def test_compose_defines_reversible_modular_runtime(self):
+        compose = (REPO_ROOT / "docker-compose.yml").read_text()
+        for service in ("web:", "api:", "django:", "worker:", "db:", "cache:"):
+            self.assertIn(f"  {service}", compose)
+        self.assertIn("target: web", compose)
+        self.assertIn("target: api", compose)
+        self.assertIn("target: django", compose)
+        self.assertIn("target: worker", compose)
+        self.assertIn("media_volume:/app/src/media", compose)
+        self.assertIn("driver: json-file", compose)
+
+    def test_compose_healthchecks_wait_for_dependencies(self):
+        compose = (REPO_ROOT / "docker-compose.yml").read_text()
+
+        self.assertIn("condition: service_healthy", compose)
+        self.assertIn("urlopen('http://127.0.0.1:8001/health/ready'", compose)
+        self.assertIn("urlopen('http://127.0.0.1:8000/health/ready/'", compose)
+        self.assertIn('test: ["CMD", "python", "manage.py", "healthcheck_worker"]', compose)
+
+    def test_nginx_delivery_image_runs_unprivileged_on_internal_port(self):
+        dockerfile = (REPO_ROOT / "Dockerfile").read_text()
+        nginx = (REPO_ROOT / "docker" / "nginx.conf").read_text()
+        compose = (REPO_ROOT / "docker-compose.prod.yml").read_text()
+
+        self.assertIn("USER nginx", dockerfile)
+        self.assertIn("EXPOSE 8080", dockerfile)
+        self.assertIn("pid /tmp/nginx.pid;", nginx)
+        self.assertIn("listen 8080;", nginx)
+        self.assertIn('"127.0.0.1:8000:8080"', compose)
+        self.assertIn("try_files $uri $uri/ /index.html;", nginx)
+
+    def test_production_keeps_react_loopback_binding_and_migrates_with_django(self):
+        compose = (REPO_ROOT / "docker-compose.prod.yml").read_text()
+        ansible = (REPO_ROOT / "ansible/roles/deploy/tasks/main.yml").read_text()
+        self.assertIn('"127.0.0.1:8000:8080"', compose)
+        self.assertIn("run --rm django", ansible)
+        self.assertIn("exec -T django", ansible)
 
     def test_rsync_excludes_ansible_and_env_files(self):
         tasks = REPO_ROOT / "ansible" / "roles" / "app" / "tasks" / "main.yml"

@@ -4,6 +4,7 @@ import os
 from uuid import UUID
 
 import django
+from django.core.cache import caches
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.urls import reverse
@@ -11,6 +12,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, 
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "settings.settings")
 django.setup()
@@ -116,6 +118,15 @@ def readiness() -> dict[str, str]:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={"code": "database_unavailable", "message": "The database is not ready."},
+        ) from exc
+    try:
+        cache = caches["ratelimit"]
+        cache.set("open-car-fleet:api-healthcheck", "ok", timeout=5)
+        cache.delete("open-car-fleet:api-healthcheck")
+    except (ConnectionError, RedisError, TimeoutError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "cache_unavailable", "message": "Redis is not ready."},
         ) from exc
     return {"status": "ready"}
 

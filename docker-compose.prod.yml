@@ -3,100 +3,81 @@ services:
     image: docker.io/library/postgres:17
     env_file:
       - ./src/.env.database
+    ports: []
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - open-car-fleet-network
     deploy:
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 1G
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-open_garage_user} -d ${POSTGRES_DB:-open_garage}']
-      interval: 3s
-      timeout: 3s
-      retries: 20
-      start_period: 5s
 
   cache:
-    image: docker.io/library/redis:7-alpine
-    command: ['redis-server', '--appendonly', 'yes']
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 3s
-      timeout: 3s
-      retries: 20
-    networks:
-      - open-car-fleet-network
+    ports: []
     deploy:
       resources:
         limits:
-          cpus: '0.5'
+          cpus: "0.5"
           memory: 512M
-    volumes:
-      - cache_data:/data
 
-  web:
+  api:
     build:
-      context: .
-      dockerfile: Dockerfile
-    working_dir: /app/src
-    command: gunicorn --chdir /app/src settings.wsgi:application --bind 0.0.0.0:8000 --workers 3
-    environment:
-      - PYTHONPATH=/app/src
-      - DJANGO_STATIC_ROOT=/staticfiles
-      - RATELIMIT_CACHE_URL=redis://cache:6379/0
+      target: api
     env_file:
       - ./src/.env
-    depends_on:
-      db:
-        condition: service_healthy
-      cache:
-        condition: service_healthy
-    healthcheck:
-      test: ['CMD-SHELL', 'python -c "from urllib.request import urlopen; urlopen(\"http://127.0.0.1:8000/health/live/\", timeout=2)"']
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 10s
-    ports:
-      - '127.0.0.1:8000:8000'
+    ports: []
+    volumes:
+      - media_volume:/app/src/media
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+
+  django:
+    build:
+      target: django
+    env_file:
+      - ./src/.env
+    ports: []
     volumes:
       - media_volume:/app/src/media
       - /dev/log:/dev/log
-    networks:
-      - open-car-fleet-network
     deploy:
       resources:
         limits:
-          cpus: '2.0'
+          cpus: "2.0"
           memory: 1G
+
+  web:
+    build:
+      target: web
+    ports:
+      - "127.0.0.1:8000:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+      django:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
 
   worker:
     build:
-      context: .
-      dockerfile: Dockerfile
-    working_dir: /app/src
-    command: python manage.py worker --poll-seconds 2
-    environment:
-      - PYTHONPATH=/app/src
-      - RATELIMIT_CACHE_URL=redis://cache:6379/0
-    env_file: ./src/.env
-    depends_on:
-      db:
-        condition: service_healthy
-      cache:
-        condition: service_healthy
-    stop_grace_period: 30s
+      target: worker
+    env_file:
+      - ./src/.env
     volumes:
       - media_volume:/app/src/media
-    networks:
-      - open-car-fleet-network
     deploy:
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 512M
 
 volumes:
@@ -105,6 +86,4 @@ volumes:
   cache_data:
 
 networks:
-  # No explicit driver so this works with Docker (defaults to bridge)
-  # and rootless Podman (uses its default network mode).
   open-car-fleet-network:
