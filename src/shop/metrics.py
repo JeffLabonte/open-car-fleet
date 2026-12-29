@@ -44,6 +44,30 @@ POLICY_VIOLATIONS = Counter(
     ["service", "environment", "policy", "release"],
     registry=metrics_registry,
 )
+WEB_VITALS = Histogram(
+    "open_car_fleet_web_vital_seconds",
+    "Browser Web Vital observations in seconds.",
+    ["metric", "device_class"],
+    registry=metrics_registry,
+)
+HEART_ACTIONS = Counter(
+    "open_car_fleet_heart_actions_total",
+    "Privacy-safe product action observations.",
+    ["action", "outcome", "device_class"],
+    registry=metrics_registry,
+)
+API_REQUESTS = Counter(
+    "open_car_fleet_api_requests_total",
+    "API requests grouped by bounded consumer class.",
+    ["service", "environment", "route", "method", "status_class", "consumer_class", "release"],
+    registry=metrics_registry,
+)
+API_TIME_TO_FIRST_CALL = Histogram(
+    "open_car_fleet_api_time_to_first_call_seconds",
+    "Browser-reported time to first API call.",
+    ["consumer_class", "device_class"],
+    registry=metrics_registry,
+)
 BUILD_INFO = Gauge(
     "open_car_fleet_build_info",
     "Build information for the Open Car Fleet application.",
@@ -53,6 +77,13 @@ BUILD_INFO = Gauge(
 BUILD_INFO.labels(service=SERVICE).set(1)
 
 _OUTCOMES = frozenset({"success", "client_error", "explicit_error", "implicit_invalid", "policy_violation"})
+WEB_VITAL_NAMES = frozenset({"LCP", "INP", "CLS", "TTFB", "FCP"})
+HEART_ACTION_NAMES = frozenset(
+    {"sign_in", "fleet_selection", "work_job_completion", "report_completion", "attachment_upload"}
+)
+HEART_OUTCOMES = frozenset({"attempt", "success"})
+DEVICE_CLASSES = frozenset({"mobile", "desktop"})
+CONSUMER_CLASSES = frozenset({"browser", "integration", "unknown"})
 
 
 def route_label(request: HttpRequest) -> str:
@@ -76,6 +107,33 @@ def record_policy_violation(policy: str) -> None:
     ).inc()
 
 
+def record_web_vital(metric: str, value: float, device_class: str) -> None:
+    if metric not in WEB_VITAL_NAMES or device_class not in DEVICE_CLASSES:
+        raise ValueError("invalid web vital")
+    if not 0 <= value <= 600:
+        raise ValueError("web vital value is out of range")
+    WEB_VITALS.labels(metric=metric, device_class=device_class).observe(value)
+
+
+def record_heart_action(action: str, outcome: str, device_class: str) -> None:
+    if action not in HEART_ACTION_NAMES or outcome not in HEART_OUTCOMES or device_class not in DEVICE_CLASSES:
+        raise ValueError("invalid HEART action")
+    HEART_ACTIONS.labels(action=action, outcome=outcome, device_class=device_class).inc()
+
+
+def record_api_time_to_first_call(value: float, consumer_class: str, device_class: str) -> None:
+    if consumer_class not in CONSUMER_CLASSES or device_class not in DEVICE_CLASSES:
+        raise ValueError("invalid API consumer")
+    if not 0 <= value <= 3600:
+        raise ValueError("API TTFC value is out of range")
+    API_TIME_TO_FIRST_CALL.labels(consumer_class=consumer_class, device_class=device_class).observe(value)
+
+
+def _consumer_class(request: HttpRequest) -> str:
+    value = request.headers.get("X-API-Consumer", "browser")
+    return value if value in CONSUMER_CLASSES else "unknown"
+
+
 def _status_class(status_code: int) -> str:
     return f"{status_code // 100}xx" if 100 <= status_code < 600 else "other"
 
@@ -96,6 +154,16 @@ def observe_request(request: HttpRequest, response: HttpResponse, duration: floa
     method = request.method
     status_class = _status_class(response.status_code)
     outcome = _outcome(response)
+    if route.startswith("api/") or request.path.startswith("/api/"):
+        API_REQUESTS.labels(
+            service=SERVICE,
+            environment=ENVIRONMENT,
+            route=route,
+            method=method,
+            status_class=status_class,
+            consumer_class=_consumer_class(request),
+            release=RELEASE,
+        ).inc()
     labels = {
         "service": SERVICE,
         "environment": ENVIRONMENT,

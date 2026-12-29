@@ -8,10 +8,12 @@
   "scripts": {
     "lint": "eslint src/shop/static/shop/js --no-warn-ignored",
     "test": "node --test tests/js/*.test.js",
-    "check": "npm run lint && npm test"
+    "check": "npm run lint && npm test",
+    "lhci": "lhci autorun"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "0.15.1",
     "eslint": "^10.15.0",
     "globals": "^17.14.0"
   }

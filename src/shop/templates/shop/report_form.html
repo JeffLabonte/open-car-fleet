@@ -2,6 +2,7 @@
 {% load static i18n %}
 
 {% block testid %}report-form{% endblock %}
+{% block heart_action %}report_completion{% endblock %}
 {% block form_title %}{% if is_create %}{% translate 'Add Maintenance Report' %}{% else %}{% translate 'Edit Maintenance Report' %}{% endif %}{% endblock %}
 {% block cancel_url %}{% url 'shop-car-detail' car.pk %}{% endblock %}
 

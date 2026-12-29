@@ -2,5 +2,6 @@
 {% load i18n %}
 
 {% block testid %}workjob-form{% endblock %}
+{% block heart_action %}work_job_completion{% endblock %}
 {% block form_title %}{% if is_create %}{% translate 'Add Planned Work' %}{% else %}{% translate 'Edit Planned Work' %}{% endif %}{% endblock %}
 {% block cancel_url %}{% url 'shop-car-detail' car.pk %}{% endblock %}

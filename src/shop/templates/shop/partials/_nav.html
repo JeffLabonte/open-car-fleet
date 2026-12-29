@@ -45,7 +45,7 @@
       <section class="app-sidebar__fleet-section" data-testid="fleet-controls">
         <h2 class="app-sidebar__section-title">{% translate 'Fleet workspace' %}</h2>
         {% if fleet_switcher_fleets %}
-          <form method="post" action="{% url 'shop-fleet-select' %}" class="app-fleet-switcher">
+          <form method="post" action="{% url 'shop-fleet-select' %}" class="app-fleet-switcher" data-heart-action="fleet_selection">
             {% csrf_token %}
             <label class="sr-only" for="sidebar-fleet-select">{% translate 'Switch fleet' %}</label>
             <select id="sidebar-fleet-select" name="fleet">
@@ -105,7 +105,7 @@
         <section class="app-tab__fleet-section" data-testid="fleet-controls-mobile">
           <h2 class="app-sidebar__section-title">{% translate 'Fleet workspace' %}</h2>
           {% if fleet_switcher_fleets %}
-            <form method="post" action="{% url 'shop-fleet-select' %}" class="app-fleet-switcher">
+            <form method="post" action="{% url 'shop-fleet-select' %}" class="app-fleet-switcher" data-heart-action="fleet_selection">
               {% csrf_token %}
               <label for="mobile-fleet-select">{% translate 'Switch fleet' %}</label>
               <select id="mobile-fleet-select" name="fleet">

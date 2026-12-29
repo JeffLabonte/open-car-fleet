@@ -30,6 +30,7 @@ PUBLIC_PATHS = {
     "/health/ready/",
     "/metrics",
     "/metrics/",
+    "/ux/events/",
 }
 
 PUBLIC_PREFIXES = ("/static/",)
