@@ -21,6 +21,7 @@ class APITests(TransactionTestCase):
             username="api-user",
             email="api@example.com",
             hanko_id="api-hanko-id",
+            is_mechanic=True,
         )
         self.fleet = Fleet.objects.create(name="API fleet", created_by=self.user)
         FleetMembership.objects.create(
@@ -126,3 +127,51 @@ class APITests(TransactionTestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["error"]["code"], "fleet_not_found")
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_owner_can_create_and_update_fleet_and_car(self, _validate):
+        fleet_response = self.api_client.post(
+            "/api/v1/fleets",
+            json={"name": "New fleet", "description": "Shared"},
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(fleet_response.status_code, 201)
+        fleet_id = fleet_response.json()["id"]
+
+        car_response = self.api_client.post(
+            f"/api/v1/fleets/{fleet_id}/cars",
+            json={"make": "Honda", "model": "Civic", "vin": "1HGCM82633A004352", "year": 2024},
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(car_response.status_code, 201)
+        car = car_response.json()
+        self.assertEqual(car["usual_name"], "Civic 2024")
+
+        update = self.api_client.patch(
+            f"/api/v1/cars/{car['id']}",
+            json={"license_plate": "ABC123", "usual_name": "Daily"},
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(update.status_code, 200)
+        self.assertEqual(update.json()["usual_name"], "Daily")
+
+        fleet_update = self.api_client.patch(
+            f"/api/v1/fleets/{fleet_id}",
+            json={"description": "Updated"},
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(fleet_update.status_code, 200)
+        self.assertEqual(fleet_update.json()["description"], "Updated")
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_viewer_cannot_write_fleet_or_car(self, _validate):
+        viewer = ShopUser.objects.create_user(username="viewer", email="viewer@example.com", hanko_id="viewer-id")
+        FleetMembership.objects.create(fleet=self.fleet, user=viewer, role=FleetMembership.ROLE_VIEWER)
+        with patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "viewer-id"}):
+            response = self.api_client.patch(
+                f"/api/v1/cars/{self.car.pk}",
+                json={"usual_name": "Nope"},
+                headers={"Authorization": "Bearer valid-token"},
+            )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "forbidden")

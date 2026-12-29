@@ -22,9 +22,13 @@ npm run web:build
 
 `npm run check` includes the React production build. The generated
 `web/dist/` directory is a build artifact and is not committed. The shell is
-not the production traffic path yet; see the
+not the production traffic path yet. The dashboard, fleet, and car pages use
+the versioned FastAPI resources while Django routes remain available for
+rollback. See the
 [React web shell architecture note](architecture/react-web-shell.md) for the
-incremental migration boundary.bash
+incremental migration boundary.
+
+```bash
 make install-prereqs
 ```
 

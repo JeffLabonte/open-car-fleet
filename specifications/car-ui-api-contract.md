@@ -76,3 +76,20 @@ the implementation, update this file in the same change and add or revise a
 focused regression test. When changing this file first, use its route,
 field, authorization, default-name, and immutability sections to drive the
 implementation and tests.
+
+## React/API migration slice
+
+The versioned API exposes this scoped flow beside the existing Django routes:
+
+- `GET /api/v1/fleets` and `GET /api/v1/fleets/{fleet_id}` read visible fleets.
+- `POST /api/v1/fleets` creates a fleet for a mechanic; `PATCH` requires an
+  owner or admin.
+- `GET /api/v1/fleets/{fleet_id}/cars` and `GET /api/v1/cars/{car_id}` read
+  visible cars.
+- `POST /api/v1/fleets/{fleet_id}/cars` and `PATCH /api/v1/cars/{car_id}`
+  reuse `CarForm`, VIN/license validation, fleet immutability, and shared
+  authorization.
+
+The React shell uses these endpoints for dashboard, fleet, and car pages.
+Existing Django routes remain active as the rollback path; API errors use the
+`{"error": {"code": "...", "message": "..."}}` envelope.
