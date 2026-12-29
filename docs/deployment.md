@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-28 -->
+
 # Deployment
 
 Ansible-driven deployment for a single remote server over Tailscale.
@@ -34,7 +36,7 @@ all:
   children:
     production:
       hosts:
-        xps-server.kanyu-bluegill.ts.net:
+        <tailnet-hostname>:
           ansible_user: deploy
           app_dir: /opt/open-car-fleet
           env_file: ./src/.env.production

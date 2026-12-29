@@ -1,0 +1,12 @@
+exclude = [
+  "^https://your-hanko-api-url\\.hanko\\.io",
+]
+exclude_path = [
+  "src/.env",
+  "src/.env.database",
+  "src/.env.production",
+  "ansible/inventory.yml",
+]
+max_retries = 2
+timeout = 20
+no_progress = true

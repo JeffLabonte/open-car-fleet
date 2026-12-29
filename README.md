@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-28 -->
+
 [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=JeffLabonte_open-car-fleet&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=JeffLabonte_open-car-fleet) | [![codecov](https://codecov.io/github/JeffLabonte/open-car-fleet/branch/main/graph/badge.svg?token=4VNRDDQEBS)](https://codecov.io/github/JeffLabonte/open-car-fleet)
 
 ![Open Car Fleet logo](src/public/logo.png)
@@ -55,6 +57,9 @@ Backups run hourly on the server. Trigger them manually with `make backup`, `mak
 See [docs/deployment.md](docs/deployment.md) for the full deployment guide.
 
 ## Documentation
+
+The full documentation site is published at
+<https://jefflabonte.github.io/open-car-fleet/>.
 
 | Document | Contents |
 | --- | --- |

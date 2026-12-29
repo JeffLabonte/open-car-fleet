@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-28 -->
+
 # ADR 0001: Modularize the application with React, FastAPI, and a worker
 
 - **Status:** Proposed

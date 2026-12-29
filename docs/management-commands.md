@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-28 -->
+
 # Management commands
 
 Project management commands run through `manage.py` at `src/manage.py` with Poetry:
