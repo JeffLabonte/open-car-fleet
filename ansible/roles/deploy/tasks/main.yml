@@ -62,6 +62,20 @@
       - web
     state: present
 
+- name: Wait for Django readiness
+  ansible.builtin.command: >
+    docker compose --env-file src/.env.monitoring
+    -f docker-compose.prod.yml -f docker-compose.monitoring.yml
+    exec -T web python -c
+    "from urllib.request import urlopen; response = urlopen('http://127.0.0.1:8000/health/ready/', timeout=5); response.read()"
+  args:
+    chdir: "{{ app_dir }}"
+  register: django_readiness
+  changed_when: false
+  retries: 10
+  delay: 3
+  until: django_readiness.rc == 0
+
 - name: Schedule stale staged attachment cleanup
   ansible.builtin.cron:
     name: Open Car Fleet - staged attachment cleanup
