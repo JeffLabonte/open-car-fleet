@@ -56,6 +56,7 @@ services:
       - prometheus_data:/prometheus
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/prometheus/rules:/etc/prometheus/rules:ro
+      - ./monitoring/alertmanager/alerts.yml:/etc/prometheus/rules/alerts.yml:ro
     networks:
       - monitoring-network
 

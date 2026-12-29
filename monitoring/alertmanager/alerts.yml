@@ -1,0 +1,39 @@
+groups:
+  - name: open-car-fleet-slo
+    rules:
+      - alert: OpenCarFleetAvailabilityFastBurn
+        expr: |
+          open_car_fleet:slo_burn_rate5m > 14.4
+          and
+          open_car_fleet:slo_burn_rate1h > 14.4
+        for: 2m
+        labels:
+          severity: page
+          slo: availability
+        annotations:
+          summary: Open Car Fleet availability is burning error budget quickly
+          description: The 99.9% availability SLO is burning at more than 14.4x over both short and long windows.
+      - alert: OpenCarFleetAvailabilitySlowBurn
+        expr: |
+          open_car_fleet:slo_burn_rate30m > 6
+          and
+          open_car_fleet:slo_burn_rate6h > 6
+        for: 15m
+        labels:
+          severity: ticket
+          slo: availability
+        annotations:
+          summary: Open Car Fleet availability is burning error budget steadily
+          description: The 99.9% availability SLO is burning at more than 6x over both short and long windows.
+      - alert: OpenCarFleetSuccessfulLatencyHigh
+        expr: |
+          open_car_fleet:http_request_duration_seconds:p95_success5m > 0.5
+          and
+          open_car_fleet:http_request_duration_seconds:p95_success5m offset 1h > 0.5
+        for: 10m
+        labels:
+          severity: ticket
+          slo: latency
+        annotations:
+          summary: Open Car Fleet successful-request p95 latency is high
+          description: Successful request p95 latency has exceeded 500ms across short and comparison windows.

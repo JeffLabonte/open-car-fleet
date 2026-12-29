@@ -1,0 +1,58 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [{"expr": "open_car_fleet:slo_availability30d", "legendFormat": "availability", "refId": "A"}],
+      "title": "30-day availability SLO (99.9%)",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "targets": [{"expr": "open_car_fleet:slo_error_budget_remaining30d", "legendFormat": "remaining budget", "refId": "A"}],
+      "title": "Remaining error budget (43.2 minutes / 30 days)",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 3,
+      "targets": [
+        {"expr": "open_car_fleet:slo_burn_rate5m", "legendFormat": "5m", "refId": "A"},
+        {"expr": "open_car_fleet:slo_burn_rate1h", "legendFormat": "1h", "refId": "B"},
+        {"expr": "open_car_fleet:slo_burn_rate30m", "legendFormat": "30m", "refId": "C"},
+        {"expr": "open_car_fleet:slo_burn_rate6h", "legendFormat": "6h", "refId": "D"}
+      ],
+      "title": "Availability burn rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 4,
+      "targets": [
+        {"expr": "open_car_fleet:http_request_duration_seconds:p50_success5m", "legendFormat": "p50", "refId": "A"},
+        {"expr": "open_car_fleet:http_request_duration_seconds:p95_success5m", "legendFormat": "p95", "refId": "B"},
+        {"expr": "open_car_fleet:http_request_duration_seconds:p99_success5m", "legendFormat": "p99", "refId": "C"}
+      ],
+      "title": "Successful request latency",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["open-car-fleet", "slo", "service"],
+  "templating": {"list": []},
+  "time": {"from": "now-7d", "to": "now"},
+  "title": "Open Car Fleet - Service SLO",
+  "uid": "open-car-fleet-service-slo",
+  "version": 1
+}
