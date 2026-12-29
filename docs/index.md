@@ -15,6 +15,7 @@ maintenance work, and record completed service reports.
 | Run management commands | [Management commands](management-commands.md) |
 | Understand security operations | [Security](security/secrets-management.md) |
 | Review architectural decisions | [Architecture ADRs](adr/0001-react-fastapi-worker-modularization.md) |
+| Understand the migration map | [Target architecture](architecture/target-architecture.md) |
 
 ## Project capabilities
 
