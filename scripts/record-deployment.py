@@ -50,6 +50,7 @@ def append_event(ledger: Path, values: dict[str, Any]) -> dict[str, Any]:
         "outcome": values.get("outcome"),
         "failure_class": values.get("failure_class"),
         "rollback_reference": values.get("rollback_reference"),
+        "rollback_of": values.get("rollback_of") or values.get("rollback_reference"),
         "verification_result": values.get("verification_result"),
         "parent_event_id": values.get("parent_event_id"),
     }
@@ -171,6 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
     append.add_argument("--outcome")
     append.add_argument("--failure-class")
     append.add_argument("--rollback-reference")
+    append.add_argument("--rollback-of")
     append.add_argument("--verification-result")
     append.add_argument("--parent-event-id")
     report = subparsers.add_parser("report")

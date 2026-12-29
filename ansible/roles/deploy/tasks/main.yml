@@ -7,6 +7,13 @@
     group: systemd-journal
     mode: '2750'
 
+- name: Require Tailscale monitoring URL for deployment verification
+  ansible.builtin.assert:
+    that:
+      - monitoring_url is defined
+      - monitoring_url.startswith('https://')
+    fail_msg: Set monitoring_url to the private Tailscale HTTPS application URL in inventory.yml.
+
 - name: Ensure deployment ledger directory exists
   ansible.builtin.file:
     path: /var/lib/open-car-fleet
@@ -109,6 +116,16 @@
   delay: 3
   until: django_readiness.rc == 0
 
+- name: Run Tailscale-only post-deploy smoke checks
+  ansible.builtin.command: >
+    bash {{ app_dir }}/scripts/post-deploy-smoke.sh
+    --base-url {{ monitoring_url }}
+    {% if grafana_url is defined %}--grafana-url {{ grafana_url }}{% endif %}
+    {% if prometheus_url is defined %}--prometheus-url {{ prometheus_url }}{% endif %}
+    {% if alertmanager_url is defined %}--alertmanager-url {{ alertmanager_url }}{% endif %}
+  register: post_deploy_smoke
+  changed_when: false
+
 - name: Record live production deployment
   ansible.builtin.command: >
     python3 {{ app_dir }}/scripts/record-deployment.py
@@ -125,7 +142,7 @@
     --live-at {{ ansible_date_time.iso8601 }}
     --completed-at {{ ansible_date_time.iso8601 }}
     --outcome success
-    --verification-result readiness
+    --verification-result post-deploy-smoke
     --parent-event-id {{ (deployment_plan.stdout | from_json).event_id }}
   changed_when: true
 

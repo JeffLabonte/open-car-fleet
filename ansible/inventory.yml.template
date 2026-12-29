@@ -9,5 +9,6 @@ all:
           ansible_ssh_private_key_file: ~/.ssh/id_rsa
           app_dir: /opt/open-car-fleet
           env_file: ./src/.env.production
+          monitoring_url: https://<monitoring-tailnet-hostname>/
       vars:
         ansible_python_interpreter: /usr/bin/python3
