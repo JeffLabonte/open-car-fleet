@@ -39,3 +39,62 @@ groups:
           histogram_quantile(0.99, sum by (le, service) (
             rate(open_car_fleet_http_request_duration_seconds_bucket{outcome=~"client_error|explicit_error|implicit_invalid|policy_violation"}[5m])
           ))
+      - record: open_car_fleet:slo_availability30d
+        expr: |
+          1 -
+          (
+            sum by (service, environment) (
+              rate(open_car_fleet_http_requests_total{outcome=~"explicit_error|implicit_invalid|policy_violation"}[30d])
+            )
+            /
+            clamp_min(sum by (service, environment) (rate(open_car_fleet_http_requests_total[30d])), 1)
+          )
+      - record: open_car_fleet:slo_error_budget_remaining30d
+        expr: |
+          clamp_min(
+            1 -
+            (
+              sum by (service, environment) (
+                rate(open_car_fleet_http_requests_total{outcome=~"explicit_error|implicit_invalid|policy_violation"}[30d])
+              )
+              /
+              clamp_min(sum by (service, environment) (rate(open_car_fleet_http_requests_total[30d])), 1)
+            ) / 0.001,
+            0
+          )
+      - record: open_car_fleet:slo_burn_rate5m
+        expr: |
+          (
+            sum by (service, environment) (
+              rate(open_car_fleet_http_requests_total{outcome=~"explicit_error|implicit_invalid|policy_violation"}[5m])
+            )
+            /
+            clamp_min(sum by (service, environment) (rate(open_car_fleet_http_requests_total[5m])), 1)
+          ) / 0.001
+      - record: open_car_fleet:slo_burn_rate1h
+        expr: |
+          (
+            sum by (service, environment) (
+              rate(open_car_fleet_http_requests_total{outcome=~"explicit_error|implicit_invalid|policy_violation"}[1h])
+            )
+            /
+            clamp_min(sum by (service, environment) (rate(open_car_fleet_http_requests_total[1h])), 1)
+          ) / 0.001
+      - record: open_car_fleet:slo_burn_rate30m
+        expr: |
+          (
+            sum by (service, environment) (
+              rate(open_car_fleet_http_requests_total{outcome=~"explicit_error|implicit_invalid|policy_violation"}[30m])
+            )
+            /
+            clamp_min(sum by (service, environment) (rate(open_car_fleet_http_requests_total[30m])), 1)
+          ) / 0.001
+      - record: open_car_fleet:slo_burn_rate6h
+        expr: |
+          (
+            sum by (service, environment) (
+              rate(open_car_fleet_http_requests_total{outcome=~"explicit_error|implicit_invalid|policy_violation"}[6h])
+            )
+            /
+            clamp_min(sum by (service, environment) (rate(open_car_fleet_http_requests_total[6h])), 1)
+          ) / 0.001
