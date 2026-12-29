@@ -5,15 +5,35 @@
 set -euo pipefail
 
 BACKUP_DIR="/opt/backups/database"
+METRICS_DIR="${BACKUP_METRICS_DIR:-/var/lib/node_exporter/textfile_collector}"
 COMPOSE_FILE="/opt/open-car-fleet/docker-compose.prod.yml"
 TEMP_DIR="$(mktemp -d)"
+BACKUP_SUCCESS=0
+BACKUP_SNAPSHOT=""
 
 cleanup() {
     rm -rf "$TEMP_DIR"
 }
-trap cleanup EXIT
+write_metrics() {
+    local success="$1"
+    local snapshot="$2"
+    local timestamp
+    timestamp="$(date +%s)"
+    {
+        printf 'open_car_fleet_backup_success{backup="database"} %s\n' "$success"
+        printf 'open_car_fleet_backup_last_run_timestamp_seconds{backup="database"} %s\n' "$timestamp"
+        if [[ -n "$snapshot" && -f "$snapshot" ]]; then
+            printf 'open_car_fleet_backup_last_success_timestamp_seconds{backup="database"} %s\n' "$(stat -c %Y "$snapshot")"
+            printf 'open_car_fleet_backup_last_size_bytes{backup="database"} %s\n' "$(stat -c %s "$snapshot")"
+        fi
+    } > "$METRICS_DIR/open_car_fleet_backup_database.prom.tmp" 2>/dev/null &&
+        mv "$METRICS_DIR/open_car_fleet_backup_database.prom.tmp" "$METRICS_DIR/open_car_fleet_backup_database.prom" 2>/dev/null || true
+}
+
+trap 'write_metrics "$BACKUP_SUCCESS" "$BACKUP_SNAPSHOT"; cleanup' EXIT
 
 mkdir -p "$BACKUP_DIR"
+mkdir -p "$METRICS_DIR" 2>/dev/null || true
 
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 RAW_SQL="$TEMP_DIR/snapshot-$TIMESTAMP.sql"
@@ -53,6 +73,8 @@ if [[ -n "$LATEST_DUMP" ]]; then
     LATEST_HASH="$(sha512sum "$LATEST_NORMALIZED" | awk '{print $1}')"
     if [[ "$LATEST_HASH" == "$HASH" ]]; then
         echo "$(date -Iseconds) database: no changes since $(basename "$LATEST_DUMP"). Skipping."
+        BACKUP_SUCCESS=1
+        BACKUP_SNAPSHOT="$LATEST_DUMP"
         exit 0
     fi
 fi
@@ -60,6 +82,8 @@ fi
 # Keep the new dump (compressed deterministically).
 gzip -n -c "$RAW_SQL" > "$DUMP"
 echo "$(date -Iseconds) database: created $DUMP"
+BACKUP_SUCCESS=1
+BACKUP_SNAPSHOT="$DUMP"
 
 # Retain only the 10 most recent dumps.
 cd "$BACKUP_DIR"

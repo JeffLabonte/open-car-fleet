@@ -5,17 +5,37 @@
 set -euo pipefail
 
 BACKUP_DIR="/opt/backups/media"
+METRICS_DIR="${BACKUP_METRICS_DIR:-/var/lib/node_exporter/textfile_collector}"
 COMPOSE_FILE="/opt/open-car-fleet/docker-compose.prod.yml"
 TEMP_DIR="$(mktemp -d)"
 MEDIA_DIR="$TEMP_DIR/media"
 MANIFEST="$TEMP_DIR/manifest.sha512"
+BACKUP_SUCCESS=0
+BACKUP_SNAPSHOT=""
 
 cleanup() {
     rm -rf "$TEMP_DIR"
 }
-trap cleanup EXIT
+write_metrics() {
+    local success="$1"
+    local snapshot="$2"
+    local timestamp
+    timestamp="$(date +%s)"
+    {
+        printf 'open_car_fleet_backup_success{backup="media"} %s\n' "$success"
+        printf 'open_car_fleet_backup_last_run_timestamp_seconds{backup="media"} %s\n' "$timestamp"
+        if [[ -n "$snapshot" && -f "$snapshot" ]]; then
+            printf 'open_car_fleet_backup_last_success_timestamp_seconds{backup="media"} %s\n' "$(stat -c %Y "$snapshot")"
+            printf 'open_car_fleet_backup_last_size_bytes{backup="media"} %s\n' "$(stat -c %s "$snapshot")"
+        fi
+    } > "$METRICS_DIR/open_car_fleet_backup_media.prom.tmp" 2>/dev/null &&
+        mv "$METRICS_DIR/open_car_fleet_backup_media.prom.tmp" "$METRICS_DIR/open_car_fleet_backup_media.prom" 2>/dev/null || true
+}
+
+trap 'write_metrics "$BACKUP_SUCCESS" "$BACKUP_SNAPSHOT"; cleanup' EXIT
 
 mkdir -p "$BACKUP_DIR" "$MEDIA_DIR"
+mkdir -p "$METRICS_DIR" 2>/dev/null || true
 
 # Export media from the running web container (named volume mount).
 docker compose -f "$COMPOSE_FILE" cp web:/app/src/media/. "$MEDIA_DIR/"
@@ -29,6 +49,8 @@ find . -type f -exec sha512sum {} + | sort > "$MANIFEST"
 LATEST_MANIFEST="$(ls -1 "$BACKUP_DIR"/manifest-*.sha512 2>/dev/null | sort | tail -n1 || true)"
 if [[ -n "$LATEST_MANIFEST" ]] && diff -q "$LATEST_MANIFEST" "$MANIFEST" >/dev/null 2>&1; then
     echo "$(date -Iseconds) media: no changes since $(basename "$LATEST_MANIFEST"). Skipping."
+    BACKUP_SUCCESS=1
+    BACKUP_SNAPSHOT="$LATEST_MANIFEST"
     exit 0
 fi
 
@@ -38,6 +60,8 @@ SNAPSHOT="$BACKUP_DIR/snapshot-$TIMESTAMP.tar.gz"
 tar czf "$SNAPSHOT" -C "$MEDIA_DIR" .
 cp "$MANIFEST" "$BACKUP_DIR/manifest-$TIMESTAMP.sha512"
 echo "$(date -Iseconds) media: created $SNAPSHOT"
+BACKUP_SUCCESS=1
+BACKUP_SNAPSHOT="$SNAPSHOT"
 
 # Retain only the 10 most recent snapshots + manifests.
 cd "$BACKUP_DIR"

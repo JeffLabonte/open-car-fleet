@@ -31,6 +31,7 @@ APP_DIR="${APP_DIR:-/opt/open-car-fleet}"
 COMPOSE_FILE="${COMPOSE_FILE:-$APP_DIR/docker-compose.prod.yml}"
 DB_BACKUP_DIR="${DB_BACKUP_DIR:-/opt/backups/database}"
 MEDIA_BACKUP_DIR="${MEDIA_BACKUP_DIR:-/opt/backups/media}"
+METRICS_DIR="${BACKUP_METRICS_DIR:-/var/lib/node_exporter/textfile_collector}"
 
 usage() {
     cat <<'EOF'
@@ -123,7 +124,16 @@ TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 cleanup() {
     echo "Restore aborted. Check the safety backups in $DB_BACKUP_DIR and $MEDIA_BACKUP_DIR." >&2
 }
-trap cleanup ERR
+write_restore_metric() {
+    local success="$1"
+    mkdir -p "$METRICS_DIR" 2>/dev/null || true
+    {
+        printf 'open_car_fleet_restore_success %s\n' "$success"
+        printf 'open_car_fleet_restore_last_run_timestamp_seconds %s\n' "$(date +%s)"
+    } > "$METRICS_DIR/open_car_fleet_restore.prom.tmp" 2>/dev/null &&
+        mv "$METRICS_DIR/open_car_fleet_restore.prom.tmp" "$METRICS_DIR/open_car_fleet_restore.prom" 2>/dev/null || true
+}
+trap 'write_restore_metric 0; cleanup' ERR
 
 mkdir -p "$DB_BACKUP_DIR" "$MEDIA_BACKUP_DIR"
 
@@ -288,3 +298,4 @@ echo ""
 echo "Done. Safety backups (if any) are in:"
 echo "  $DB_BACKUP_DIR/snapshot-pre-restore-$TIMESTAMP.sql.gz"
 echo "  $MEDIA_BACKUP_DIR/snapshot-pre-restore-$TIMESTAMP.tar.gz"
+write_restore_metric 1

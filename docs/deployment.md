@@ -119,6 +119,13 @@ bash scripts/check-monitoring-exposure.sh
 bash scripts/check-monitoring-exposure.sh --check-listeners --check-tailscale
 ```
 
+The overlay also includes private node-exporter, cAdvisor, and Redis exporter
+services. Host exporters use the internal monitoring network only. Backup
+scripts publish success, last-run, last-success, size, and restore-drill
+metrics through the node-exporter textfile collector; exporter files and
+container logs must remain restricted to the monitoring host and authorized
+tailnet operators.
+
 ## Rate-limit cache and staged uploads
 
 Production Compose runs a Redis cache shared by all Gunicorn workers and sets
