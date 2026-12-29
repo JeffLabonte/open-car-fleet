@@ -13,13 +13,16 @@ Set these values in `src/.env.production` before deploying:
 
 ```dotenv
 DJANGO_SECRET_KEY=<long-random-django-secret>
+GRAFANA_ADMIN_PASSWORD=<long-random-grafana-password>
+GRAFANA_ROOT_URL=https://<monitoring-tailnet-hostname>/
 MAILERSEND_API_TOKEN=<optional-mailersend-token>
 ```
 
 `DJANGO_SECRET_KEY` must be non-empty and must not use a development
 placeholder. `MAILERSEND_API_TOKEN` is required only when email delivery is
 enabled. The Postgres service remains separate and receives only the
-`POSTGRES_*` values from the derived `src/.env.database` file.
+`POSTGRES_*` values from the derived `src/.env.database` file. Ansible also
+derives `src/.env.monitoring` with only the Grafana settings.
 
 Keep both environment files owner-readable only. Never put secrets in source
 control, issue text, shell command arguments, Docker build arguments, or shared

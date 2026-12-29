@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Open Car Fleet
+    orgId: 1
+    folder: Open Car Fleet
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

@@ -1,0 +1,11 @@
+groups:
+  - name: monitoring-stack-baseline
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus target is down
+          description: The target {{ $labels.job }} on {{ $labels.instance }} is unavailable.

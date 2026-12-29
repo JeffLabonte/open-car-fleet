@@ -37,6 +37,10 @@ CONFIG_FILE="$(mktemp)"
 trap 'rm -f "$CONFIG_FILE"' EXIT
 CONFIG_FORMAT=""
 
+# Compose interpolation is validated with a non-secret placeholder. Ansible
+# supplies the real value from src/.env.monitoring during deployment.
+export GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-validation-only}"
+
 if command -v docker >/dev/null 2>&1 && docker compose "${COMPOSE_FILES[@]}" config --format json >"$CONFIG_FILE" 2>/dev/null; then
   CONFIG_FORMAT=json
 elif command -v podman-compose >/dev/null 2>&1; then
