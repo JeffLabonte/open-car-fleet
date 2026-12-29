@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes, useNavigate, useParams } from 'reac
 import { ApiError, requestJson } from './api.js';
 import { createTranslator, normaliseLocale } from './i18n.js';
 import { applyTheme, loadTheme } from './theme.js';
+import { CarTrips, DeviceTokens } from './telemetry.jsx';
 import './styles.css';
 
 const AuthContext = createContext(null);
@@ -68,7 +69,7 @@ function ProfilePage() {
   return <section className="page-card"><h1>{t('profile')}</h1><form className="form-card" onSubmit={submit}>{error && <p role="alert">{error}</p>}{saved && <p role="status">{t('saved')}</p>}
     {['first_name', 'last_name', 'display_name', 'phone_number'].map((field) => <label key={field}>{t(field)}<input value={values[field] || ''} onChange={(event) => setValues({ ...values, [field]: event.target.value })} /></label>)}
     <label><input type="checkbox" checked={values.is_mechanic} onChange={(event) => setValues({ ...values, is_mechanic: event.target.checked })} /> {t('mechanic')}</label>
-    <button className="button" type="submit">{t('save')}</button></form></section>;
+    <button className="button" type="submit">{t('save')}</button></form><DeviceTokens t={t} /></section>;
 }
 
 function OnboardingPage() {
@@ -225,6 +226,7 @@ function CarPage() {
   return <section className="page-card"><p className="eyebrow">{t('cars')}</p><h1>{car.data.usual_name || car.data.make}</h1><dl><dt>{t('make')}</dt><dd>{car.data.make}</dd><dt>{t('model')}</dt><dd>{car.data.model}</dd><dt>{t('vin')}</dt><dd>{car.data.vin || '—'}</dd><dt>{t('licensePlate')}</dt><dd>{car.data.license_plate || '—'}</dd></dl><button type="button" onClick={() => setEditing(true)}>{t('edit')}</button>
     {editing && <CarForm car={car.data} onSaved={() => { setEditing(false); car.reload(); }} onCancel={() => setEditing(false)} />}
     <MaintenancePanel carId={carId} />
+    <CarTrips carId={carId} t={t} />
     <p><Link to={`/fleets/${car.data.fleet_id}`}>{t('fleet')}</Link> · <button type="button" onClick={() => navigate(-1)}>{t('cancel')}</button></p>
   </section>;
 }

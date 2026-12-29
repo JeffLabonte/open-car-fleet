@@ -1,0 +1,4 @@
+.telemetry-chart { display: block; width: 100%; max-width: 800px; border: 1px solid currentColor; }
+.telemetry-map { height: 400px; margin-block: 1rem; }
+.telemetry-table { overflow-x: auto; }
+.telemetry-table th, .telemetry-table td { padding: 0.5rem; white-space: nowrap; }

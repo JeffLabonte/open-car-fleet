@@ -7,12 +7,26 @@
     group: systemd-journal
     mode: '2750'
 
-- name: Require Tailscale monitoring URL for deployment verification
+- name: Require HTTPS application URL for deployment verification
   ansible.builtin.assert:
     that:
-      - monitoring_url is defined
-      - monitoring_url.startswith('https://')
-    fail_msg: Set monitoring_url to the private Tailscale HTTPS application URL in inventory.yml.
+      - application_url is defined or monitoring_url is defined
+      - (application_url | default(monitoring_url)).startswith('https://')
+    fail_msg: Set application_url to the HTTPS application URL in inventory.yml.
+
+- name: Read application Funnel configuration
+  ansible.builtin.command: tailscale serve status --json
+  register: application_funnel
+  changed_when: false
+  when: public_application | default(false) | bool
+
+- name: Verify public application has no monitoring Funnel routes
+  ansible.builtin.command: >
+    python3 {{ app_dir }}/scripts/check-application-funnel.py {{ application_hostname }}
+  args:
+    stdin: "{{ application_funnel.stdout }}"
+  changed_when: false
+  when: public_application | default(false) | bool
 
 - name: Ensure deployment ledger directory exists
   ansible.builtin.file:
@@ -165,10 +179,12 @@
     - "'unhealthy' not in service_health.stdout"
     - "'starting' not in service_health.stdout"
 
-- name: Run Tailscale-only post-deploy smoke checks
+- name: Run HTTPS post-deploy smoke checks
   ansible.builtin.command: >
     bash {{ app_dir }}/scripts/post-deploy-smoke.sh
-    --base-url {{ monitoring_url }}
+    --base-url {{ application_url | default(monitoring_url) }}
+    {% if public_application | default(false) | bool %}--public-application{% endif %}
+    {% if metrics_url is defined %}--metrics-url {{ metrics_url }}{% endif %}
     {% if grafana_url is defined %}--grafana-url {{ grafana_url }}{% endif %}
     {% if prometheus_url is defined %}--prometheus-url {{ prometheus_url }}{% endif %}
     {% if alertmanager_url is defined %}--alertmanager-url {{ alertmanager_url }}{% endif %}

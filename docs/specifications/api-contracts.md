@@ -33,6 +33,10 @@ incremental and must preserve the Django behaviour until cutover.
 
 ## Initial runtime endpoints
 
+Vehicle GPS/OBD ingestion and device authentication are specified in
+[Vehicle telemetry API v1](../../specifications/telemetry-api-contract.md).
+This device-only surface is separate from the Hanko browser API below.
+
 - `GET /health/live` is public and only reports process liveness.
 - `GET /health/ready` verifies database readiness and returns `503` on failure.
 - `GET /api/v1/me` requires a validated Hanko bearer token or session cookie.

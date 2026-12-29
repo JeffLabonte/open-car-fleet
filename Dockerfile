@@ -82,7 +82,7 @@ CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8001"]
 FROM python-runtime AS worker
 
 FROM nginx:1.29.4-alpine AS web
-COPY --from=web-build /web/dist /usr/share/nginx/html
+COPY --from=web-build /web/web/dist /usr/share/nginx/html
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 RUN mkdir -p /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp \
     /var/cache/nginx/fastcgi_temp /var/cache/nginx/uwsgi_temp /var/cache/nginx/scgi_temp \
