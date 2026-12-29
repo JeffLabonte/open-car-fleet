@@ -10,17 +10,29 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from shop.cutover import evaluate_gates, load_evidence, rollback_triggers  # noqa: E402
+from shop.cutover import (  # noqa: E402
+    confined_path,
+    evaluate_gates,
+    load_evidence,
+    rollback_triggers,
+    write_private_file,
+)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--prometheus-output", type=Path)
+    parser.add_argument("--evidence-dir", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--metrics-dir",
+        type=Path,
+        default=Path("/var/lib/node_exporter/textfile_collector"),
+    )
     args = parser.parse_args()
 
     try:
-        evidence = load_evidence(args.evidence)
+        evidence = load_evidence(args.evidence, root=args.evidence_dir)
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
         print(f"invalid cutover evidence: {error}", file=sys.stderr)
         return 2
@@ -31,8 +43,10 @@ def main() -> int:
     print(json.dumps(result, indent=2, sort_keys=True))
 
     if args.prometheus_output:
-        args.prometheus_output.parent.mkdir(parents=True, exist_ok=True)
-        args.prometheus_output.write_text(
+        metrics_path = confined_path(args.prometheus_output, args.metrics_dir)
+        metrics_path.parent.mkdir(parents=True, exist_ok=True)
+        write_private_file(
+            metrics_path,
             "\n".join(
                 (
                     "# HELP open_car_fleet_cutover_gate_failed Cutover gate failure state.",
@@ -44,9 +58,7 @@ def main() -> int:
                     "",
                 )
             ),
-            encoding="utf-8",
         )
-        args.prometheus_output.chmod(0o600)
     return 0 if gates["passed"] and not triggers else 1
 
 

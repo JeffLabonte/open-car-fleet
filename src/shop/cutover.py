@@ -89,6 +89,32 @@ GATES = {
 }
 
 
+def confined_path(path: Path, root: Path) -> Path:
+    """Resolve a caller-supplied path without allowing directory escape."""
+    root = root.expanduser().resolve()
+    candidate = Path(path)
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    unresolved = candidate.absolute()
+    try:
+        raw_relative = unresolved.relative_to(root)
+    except ValueError as error:
+        raise ValueError(f"path must remain under {root}") from error
+    candidate = unresolved.resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError as error:
+        raise ValueError(f"path must remain under {root}") from error
+
+    relative = raw_relative
+    current = root
+    for part in relative.parts:
+        current /= part
+        if current.is_symlink():
+            raise ValueError("symlink paths are not allowed")
+    return candidate
+
+
 def evaluate_gates(evidence: CutoverEvidence) -> dict[str, Any]:
     failures: list[str] = []
     if not 0 <= evidence.parity <= 1 or evidence.parity < GATES["parity"]:
@@ -119,6 +145,21 @@ def rollback_triggers(evidence: CutoverEvidence) -> list[str]:
     return triggers
 
 
-def load_evidence(path: Path) -> CutoverEvidence:
-    with path.open(encoding="utf-8") as stream:
+def load_evidence(path: Path, root: Path | None = None) -> CutoverEvidence:
+    safe_path = confined_path(path, root or Path.cwd())
+    if not safe_path.is_file():
+        raise ValueError("evidence path must be a regular file")
+    with os.fdopen(
+        os.open(safe_path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)),
+        encoding="utf-8",
+    ) as stream:
         return CutoverEvidence.from_mapping(json.load(stream))
+
+
+def write_private_file(path: Path, content: str) -> None:
+    """Create a private metrics file without following a final symlink."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(path, flags, 0o600)
+    os.fchmod(descriptor, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        stream.write(content)
