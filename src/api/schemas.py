@@ -44,3 +44,19 @@ class CarResponse(BaseModel):
     vin: str | None
     license_plate: str
     mileage: int | None
+
+
+class FleetWrite(BaseModel):
+    name: str | None = None
+    description: str | None = None
+
+
+class CarWrite(BaseModel):
+    usual_name: str | None = None
+    make: str | None = None
+    model: str | None = None
+    colour: str | None = None
+    year: int | None = None
+    vin: str | None = None
+    license_plate: str | None = None
+    mileage: int | None = None

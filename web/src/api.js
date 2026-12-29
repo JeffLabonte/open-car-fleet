@@ -20,7 +20,7 @@ export async function requestJson(path, options = {}) {
     let message = `Request failed with status ${response.status}`;
     try {
       const payload = await response.json();
-      message = payload.detail || payload.message || message;
+      message = payload.error?.message || payload.detail?.message || payload.detail || payload.message || message;
     } catch {
       // Preserve the status-based message when the response is not JSON.
     }

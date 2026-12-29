@@ -32,9 +32,11 @@ and route cutover remain separate migration slices.
 - The React app never accesses PostgreSQL, Redis, media, or Hanko directly.
   Authentication remains an API/Django boundary.
 
-The dashboard currently presents the shell state and preserves the Django
-route as the login fallback. Feature parity, deployment serving, and traffic
-cutover require the later migration issues and their rollback gates.
+The dashboard now reads and writes fleets and cars through the versioned API.
+Fleet and car forms remain beside the existing Django pages, which are
+intentionally retained as the rollback path. Feature parity beyond these
+resources, deployment serving, and traffic cutover require later migration
+issues and their rollback gates.
 
 ## Accessibility baseline
 
