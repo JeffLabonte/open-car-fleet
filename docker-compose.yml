@@ -53,6 +53,26 @@ services:
     networks:
       - open-car-fleet-network
 
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app/src
+    command: python manage.py worker --poll-seconds 2
+    environment:
+      - PYTHONPATH=/app/src
+      - RATELIMIT_CACHE_URL=redis://cache:6379/0
+    env_file:
+      - ./src/.env
+    depends_on:
+      - db
+      - cache
+    stop_grace_period: 30s
+    volumes:
+      - .:/app:Z
+    networks:
+      - open-car-fleet-network
+
 volumes:
   postgres_data:
   cache_data:

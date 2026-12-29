@@ -13,6 +13,7 @@ from shop.models.inspection_point import InspectionPoint
 from shop.models.job import WorkJob
 from shop.models.report import Report
 from shop.models.user import ShopUser
+from shop.models.worker_job import WorkerJob
 
 __all__ = [
     "Car",
@@ -30,4 +31,5 @@ __all__ = [
     "Report",
     "Attachment",
     "ShopUser",
+    "WorkerJob",
 ]
