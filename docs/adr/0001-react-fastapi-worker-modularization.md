@@ -2,8 +2,9 @@
 
 # ADR 0001: Modularize the application with React, FastAPI, and a worker
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
+- **Ratified:** 2026-12-29
 - **Decision owners:** Open Car Fleet maintainers
 
 ## Context
@@ -49,6 +50,12 @@ Use an incremental strangler migration:
 The API authentication design must preserve Hanko while explicitly defining the
 browser session or token bridge, cookie and CSRF behavior, CORS policy, logout,
 refresh, and service-to-service authentication before production cutover.
+
+The implementation boundary and current-state inventory are maintained in
+[Target architecture and service boundaries](../architecture/target-architecture.md)
+and [Migration inventory and dependency slices](../architecture/migration-inventory.md).
+The planned versioned interface is anchored by the
+[API contract index](../specifications/api-contracts.md).
 
 ## Alternatives considered
 
@@ -194,3 +201,11 @@ Revisit this ADR if service ownership changes, the application moves away from
 Docker Compose/Ansible, Hanko is replaced, PostgreSQL/media are externalized,
 or the operational cost of the multi-service design exceeds its modularity
 benefits.
+
+## Ratification record
+
+The maintainers accepted this ADR after the architecture inventory was
+documented. Acceptance confirms the incremental strangler strategy and its
+rejected alternatives; it does not authorise production traffic migration.
+Each implementation issue must still satisfy the migration gates above and
+record any material boundary change in a follow-up ADR or amendment.
