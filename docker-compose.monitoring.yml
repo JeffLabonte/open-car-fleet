@@ -1,6 +1,22 @@
 services:
   web:
     networks:
+      - open-car-fleet-network
+      - monitoring-network
+
+  api:
+    networks:
+      - open-car-fleet-network
+      - monitoring-network
+
+  django:
+    networks:
+      - open-car-fleet-network
+      - monitoring-network
+
+  worker:
+    networks:
+      - open-car-fleet-network
       - monitoring-network
 
   grafana:

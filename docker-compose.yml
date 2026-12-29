@@ -1,28 +1,39 @@
+name: open-car-fleet
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: docker.io/library/postgres:17
     env_file:
-      - ./src/.env
+      - ./src/.env.template
+    environment:
+      POSTGRES_HOST: db
     ports:
-      - '5432:5432'
+      - "5432:5432"
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-open_garage_user} -d ${POSTGRES_DB:-open_garage}']
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-open_garage_user} -d $${POSTGRES_DB:-open_garage}"]
       interval: 3s
       timeout: 3s
       retries: 20
       start_period: 5s
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - open-car-fleet-network
+    logging: *default-logging
 
   cache:
     image: docker.io/library/redis:7-alpine
-    command: ['redis-server', '--appendonly', 'yes']
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - '6379:6379'
+      - "6379:6379"
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test: ["CMD", "redis-cli", "ping"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -30,54 +41,127 @@ services:
       - open-car-fleet-network
     volumes:
       - cache_data:/data
+    logging: *default-logging
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    working_dir: /app/src
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      PYTHONPATH: /app/src
+      POSTGRES_HOST: db
+      RATELIMIT_CACHE_URL: redis://cache:6379/0
+    env_file:
+      - ./src/.env.template
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - .:/app:Z
+      - media_volume:/app/src/media
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - open-car-fleet-network
+    logging: *default-logging
+
+  django:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: django
+    working_dir: /app/src
+    command: ["gunicorn", "--chdir", "/app/src", "settings.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+    environment:
+      PYTHONPATH: /app/src
+      DJANGO_STATIC_ROOT: /staticfiles
+      POSTGRES_HOST: db
+      RATELIMIT_CACHE_URL: redis://cache:6379/0
+    env_file:
+      - ./src/.env.template
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - .:/app:Z
+      - media_volume:/app/src/media
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready/', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - open-car-fleet-network
+    logging: *default-logging
 
   web:
     build:
       context: .
       dockerfile: Dockerfile
-    working_dir: /app/src
-    command: gunicorn --chdir /app/src settings.wsgi:application --bind 0.0.0.0:8000 --workers 3
-    environment:
-      - PYTHONPATH=/app/src
-      - DJANGO_STATIC_ROOT=/staticfiles
-      - RATELIMIT_CACHE_URL=redis://cache:6379/0
-    env_file:
-      - ./src/.env
+      target: web
     depends_on:
-      - db
-      - cache
+      api:
+        condition: service_healthy
+      django:
+        condition: service_healthy
     ports:
-      - '8000:8000'
-    volumes:
-      - .:/app:Z
+      - "127.0.0.1:8080:80"
     networks:
       - open-car-fleet-network
+    logging: *default-logging
 
   worker:
     build:
       context: .
       dockerfile: Dockerfile
+      target: worker
     working_dir: /app/src
-    command: python manage.py worker --poll-seconds 2
+    command: ["python", "manage.py", "worker", "--poll-seconds", "2"]
     environment:
-      - PYTHONPATH=/app/src
-      - RATELIMIT_CACHE_URL=redis://cache:6379/0
+      PYTHONPATH: /app/src
+      POSTGRES_HOST: db
+      RATELIMIT_CACHE_URL: redis://cache:6379/0
     env_file:
-      - ./src/.env
+      - ./src/.env.template
     depends_on:
-      - db
-      - cache
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
     stop_grace_period: 30s
     volumes:
       - .:/app:Z
+      - media_volume:/app/src/media
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "healthcheck_worker"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
     networks:
       - open-car-fleet-network
+    logging: *default-logging
 
 volumes:
   postgres_data:
   cache_data:
+  media_volume:
 
 networks:
-  # No explicit driver so this works with Docker (defaults to bridge)
-  # and rootless Podman (uses its default network mode).
   open-car-fleet-network:

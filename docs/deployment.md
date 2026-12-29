@@ -83,9 +83,9 @@ make ansible-ping
 make ansible-deploy
 ```
 
-The playbook installs Docker, syncs the project source, uploads the env file, builds the production image, starts services, runs migrations, fixes media ownership, and configures hourly backups.
+The playbook installs Docker, syncs the project source, uploads the env file, builds the React delivery, FastAPI, transitional Django, and worker images, starts the production Compose stack, runs migrations through Django, fixes media ownership, and configures hourly backups. The public application binding remains the loopback-only React delivery port; route cutover is not enabled by this issue.
 
-> **Database secrets:** `docker-compose.prod.yml` mounts a dedicated `src/.env.database` file into the Postgres container. Ansible generates this file on the server from `src/.env` during deploy, so it contains only `POSTGRES_*` variables and the password always matches the web container.
+> **Database secrets:** `docker-compose.prod.yml` mounts a dedicated `src/.env.database` file into the Postgres container. Ansible generates this file on the server from `src/.env` during deploy, so it contains only `POSTGRES_*` variables and the password always matches the application containers.
 >
 > **Reverse proxy:** Production deploys are behind Tailscale HTTPS. `prepare-env.sh` sets `DJANGO_TRUSTED_PROXY=True` by default so Django trusts `X-Forwarded-Proto` and `SECURE_SSL_REDIRECT` does not create a redirect loop. If you disable the proxy, set `DJANGO_TRUSTED_PROXY=False` and `SECURE_SSL_REDIRECT=False`.
 

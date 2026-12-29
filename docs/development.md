@@ -38,6 +38,20 @@ poetry run pytest -q src/api/tests/test_api.py
 npm run check
 ```
 
+The complete transitional stack can also be run with Compose:
+
+```bash
+make compose-config  # validate the resolved service graph
+make compose-up      # Postgres, Redis, React delivery, API, Django, and worker
+make compose-logs SERVICE=api
+make compose-down
+```
+
+The React delivery service is a static nginx container. It proxies `/api/` to
+FastAPI and legacy login, media, and static paths to the transitional Django
+service. Production keeps Django available as the rollback path; no traffic
+cutover is implied by this stack.
+
 The auth/profile migration slice uses the same commands. API tests cover
 Hanko identity binding, cookie CSRF enforcement, profile/onboarding validation,
 fleet role checks, invitation email matching, and expiry. The React shell keeps

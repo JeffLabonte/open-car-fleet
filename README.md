@@ -34,6 +34,18 @@ make test      # unit suite (SQLite, no Docker needed)
 make js-check  # lint first-party JavaScript and run focused Node tests
 ```
 
+To run the complete incremental React/FastAPI/worker stack locally:
+
+```bash
+make compose-config
+make compose-up
+```
+
+The Compose web service delivers the React shell and proxies API requests to
+FastAPI while legacy routes remain on the transitional Django service. Use
+`make compose-down` to stop it; production traffic is not cut over by this
+stack.
+
 The dev server listens on `127.0.0.1:8000`; override with `make run HOST=0.0.0.0 PORT=8080`.
 
 ## Deploy

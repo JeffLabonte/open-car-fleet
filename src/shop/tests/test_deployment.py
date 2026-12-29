@@ -143,24 +143,28 @@ class TestDeploymentHardening(TestCase):
         compose = REPO_ROOT / "docker-compose.prod.yml"
         self.assertTrue(compose.exists())
         text = compose.read_text()
-        lines = text.splitlines()
-        in_db_service = False
-        db_env_file = None
-        web_env_file = None
-        for line in lines:
-            stripped = line.strip()
-            if stripped.startswith("db:"):
-                in_db_service = True
-            elif stripped.startswith("web:"):
-                in_db_service = False
-            elif stripped.startswith("- ./src/.env"):
-                if in_db_service:
-                    db_env_file = stripped
-                else:
-                    web_env_file = stripped
+        db_section = text.split("\n  cache:", 1)[0]
+        django_section = text.split("\n  django:", 1)[1].split("\n  web:", 1)[0]
+        self.assertIn("- ./src/.env.database", db_section)
+        self.assertIn("- ./src/.env", django_section)
 
-        self.assertEqual(db_env_file, "- ./src/.env.database")
-        self.assertEqual(web_env_file, "- ./src/.env")
+    def test_compose_defines_reversible_modular_runtime(self):
+        compose = (REPO_ROOT / "docker-compose.yml").read_text()
+        for service in ("web:", "api:", "django:", "worker:", "db:", "cache:"):
+            self.assertIn(f"  {service}", compose)
+        self.assertIn("target: web", compose)
+        self.assertIn("target: api", compose)
+        self.assertIn("target: django", compose)
+        self.assertIn("target: worker", compose)
+        self.assertIn("media_volume:/app/src/media", compose)
+        self.assertIn("driver: json-file", compose)
+
+    def test_production_keeps_react_loopback_binding_and_migrates_with_django(self):
+        compose = (REPO_ROOT / "docker-compose.prod.yml").read_text()
+        ansible = (REPO_ROOT / "ansible/roles/deploy/tasks/main.yml").read_text()
+        self.assertIn('"127.0.0.1:8000:80"', compose)
+        self.assertIn("run --rm django", ansible)
+        self.assertIn("exec -T django", ansible)
 
     def test_rsync_excludes_ansible_and_env_files(self):
         tasks = REPO_ROOT / "ansible" / "roles" / "app" / "tasks" / "main.yml"

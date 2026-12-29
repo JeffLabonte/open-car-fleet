@@ -21,7 +21,7 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets:
-          - web:8000
+          - django:8000
 
   - job_name: node-exporter
     static_configs:

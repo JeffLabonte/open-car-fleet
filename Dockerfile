@@ -1,7 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# Use the official Python image with a slim base for production.
-# python:3.13-slim
+FROM node:22.14.0-alpine AS web-build
+WORKDIR /web
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY web ./web
+RUN npm run web:build
+
 FROM python:3.13-slim@sha256:48d884813cf44e927cf64c5529dd630dd3b18338c6dc727991eef9b71e934a20 AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -32,9 +37,8 @@ COPY . /app/
 RUN DEBUG=True DJANGO_TRUSTED_PROXY=True DJANGO_SECRET_KEY=build-only-secret \
     python src/manage.py collectstatic --noinput
 
-# Use a lean runtime image.
-# python:3.13-slim
-FROM python:3.13-slim@sha256:48d884813cf44e927cf64c5529dd630dd3b18338c6dc727991eef9b71e934a20 AS final
+# Use a lean runtime image for Django, FastAPI, and the worker.
+FROM python:3.13-slim@sha256:48d884813cf44e927cf64c5529dd630dd3b18338c6dc727991eef9b71e934a20 AS python-runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/src \
@@ -68,3 +72,16 @@ USER django
 
 EXPOSE 8000
 CMD ["gunicorn", "--chdir", "/app/src", "settings.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+
+FROM python-runtime AS django
+
+FROM python-runtime AS api
+EXPOSE 8001
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8001"]
+
+FROM python-runtime AS worker
+
+FROM nginx:1.29.4-alpine AS web
+COPY --from=web-build /web/dist /usr/share/nginx/html
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80

@@ -1,4 +1,4 @@
-.PHONY: install install-prereqs install-hooks db-up db-wait db-stop db-reset db-snapshot migrate run test test-serial test-profile test-fast test-bdd test-coverage test-e2e js-check check-migrations translations check-tailscale ansible-ping ansible-deploy deploy backup backup-media backup-database lint lint-fix format format-check
+.PHONY: install install-prereqs install-hooks db-up db-wait db-stop db-reset db-snapshot migrate run compose-config compose-up compose-down compose-logs web-build test test-serial test-profile test-fast test-bdd test-coverage test-e2e js-check check-migrations translations check-tailscale ansible-ping ansible-deploy deploy backup backup-media backup-database lint lint-fix format format-check
 
 POETRY ?= poetry
 PYTHON ?= $(POETRY) run python
@@ -105,6 +105,22 @@ migrate: db-up db-wait
 
 run: install migrate
 	$(DEV_DJANGO_ENV) $(PYTHON) src/manage.py runserver $(HOST):$(PORT)
+
+compose-config:
+	docker compose config
+
+compose-up:
+	docker compose up --build -d
+
+compose-down:
+	docker compose down
+
+compose-logs:
+	docker compose logs -f $(SERVICE)
+
+web-build:
+	npm ci
+	npm run web:build
 
 test:
 	$(PYTEST) $(PYTEST_ARGS)
