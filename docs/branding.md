@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-28 -->
+
 # Branding colors
 
 The app uses the logo-inspired red palette for links, primary actions, focus

@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-28 -->
+
 # Security audit events
 
 The `security` logger records:

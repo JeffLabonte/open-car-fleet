@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-28 -->
+
 # Secrets management
 
 The application reads secrets from the process environment, falling back to

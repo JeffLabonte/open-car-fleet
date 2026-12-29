@@ -1,3 +1,5 @@
+<!-- docs-review: 2026-12-28 -->
+
 # Development guide
 
 Local development workflow, database lifecycle, and test suites.
@@ -141,6 +143,28 @@ Browser setup:
 ### CI
 
 CI is `.github/workflows/test.yml`: the unit suite runs in Fedora and a separate PR job installs Firefox with `browser-actions/setup-firefox@v1` before running `make test-e2e`.
+
+## Documentation site
+
+Documentation is published from the `docs/` Markdown sources with MkDocs
+Material. Install the documentation tooling and preview changes locally:
+
+```bash
+python -m pip install --only-binary :all: -r docs/requirements.txt
+mkdocs serve
+```
+
+Build the site with the same strict checks used by GitHub Actions:
+
+```bash
+python scripts/check_public_docs.py
+mkdocs build --strict
+```
+
+Pull requests build the site, validate local links and public-content safety,
+and check external links. A scheduled weekly workflow repeats the freshness
+and link checks. When application, deployment, security, or developer workflow
+behaviour changes, update the relevant documentation in the same pull request.
 
 ## Translations (en-ca / fr-ca)
 
