@@ -39,7 +39,8 @@ install-prereqs:
 	bash scripts/install-prereqs.sh
 
 install-hooks:
-	install -m 755 scripts/pre-push .git/hooks/pre-push
+	$(POETRY) run pre-commit install --install-hooks
+	install -m 755 scripts/pre-push "$$(git rev-parse --git-path hooks/pre-push)"
 
 check-tailscale:
 	bash scripts/check-tailscale.sh

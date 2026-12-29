@@ -13,3 +13,21 @@ repos:
       - id: ruff
         args: [--fix]
       - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: sast
+        name: Semgrep SAST
+        entry: semgrep scan --metrics=off --disable-version-check --config p/python --config p/django
+        language: python
+        additional_dependencies: [semgrep==1.153.1]
+        pass_filenames: false
+        always_run: true
+        verbose: true
+      - id: dast
+        name: OWASP ZAP passive DAST
+        entry: poetry run python scripts/dast_scan.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        verbose: true
