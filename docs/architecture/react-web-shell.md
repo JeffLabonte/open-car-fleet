@@ -47,6 +47,16 @@ Unified attachments are staged through FastAPI, claimed by the parent service,
 and still served only by Django's permission-checked media view. Legacy Django
 routes remain available for rollback and are not removed by this slice.
 
+The authentication/profile slice keeps Hanko callback and logout semantics in
+Django: React links to `/login/`, consumes the validated `/api/v1/me` identity,
+and submits logout to Django with the CSRF token. FastAPI validates the same
+Hanko session token for API access, rejects unsafe cookie-authenticated
+requests without a matching CSRF header, and reuses the existing profile,
+onboarding, and fleet permission services. Members, invitations, expiry, and
+role changes are fleet-scoped; invitation acceptance still requires an
+email match. Existing Django onboarding, profile, invitation, and maintenance
+routes remain the rollback path.
+
 ## Accessibility baseline
 
 The shell includes a keyboard-visible skip link, semantic landmarks, labelled

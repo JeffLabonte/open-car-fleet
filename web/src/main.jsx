@@ -22,7 +22,12 @@ function AuthProvider({ children }) {
     });
   };
   useEffect(loadUser, []);
-  return <AuthContext.Provider value={{ ...state, reload: loadUser }}>{children}</AuthContext.Provider>;
+  const logout = async () => {
+    await requestJson('/logout/', { method: 'POST', body: '' });
+    setState({ loading: false, user: null, error: null });
+    window.location.assign('/login/');
+  };
+  return <AuthContext.Provider value={{ ...state, reload: loadUser, logout }}>{children}</AuthContext.Provider>;
 }
 
 function Shell({ children }) {
@@ -34,10 +39,11 @@ function Shell({ children }) {
       <a className="skip-link" href="#main-content">{t('skip')}</a>
       <header className="app-header">
         <Link className="brand" to="/">{t('appName')}</Link>
-        <nav aria-label={t('dashboard')} className="app-nav"><Link to="/">{t('dashboard')}</Link></nav>
+        <nav aria-label={t('dashboard')} className="app-nav"><Link to="/">{t('dashboard')}</Link>{' '}<Link to="/profile">{t('profile')}</Link></nav>
         <div className="header-actions">
           <button type="button" onClick={() => setTheme((current) => applyTheme(current === 'light' ? 'dark' : 'light'))} aria-label={`${t('theme')}: ${t(theme)}`}>{t(theme)}</button>
           <label><span className="visually-hidden">{t('language')}</span><select value={locale} onChange={(event) => setLocale(event.target.value)}><option value="en-CA">{t('english')}</option><option value="fr-CA">{t('french')}</option></select></label>
+          <LogoutButton />
         </div>
       </header>
       <main id="main-content" tabIndex="-1">{children}</main>
@@ -45,9 +51,38 @@ function Shell({ children }) {
   </LocaleContext.Provider>;
 }
 
+function LogoutButton() {
+  const t = useTranslation(); const auth = useAuth();
+  return auth.user ? <button type="button" onClick={() => auth.logout()}>{t('signOut')}</button> : null;
+}
+
 function LoadingState({ label }) { return <p role="status" className="state-card">{label}</p>; }
 function ErrorState({ message, retry }) { return <section role="alert" className="state-card state-card--error"><p>{message}</p><button type="button" onClick={retry}>Try again</button></section>; }
 function LoginPage() { const t = useTranslation(); return <section className="page-card"><h1>{t('signIn')}</h1><p>{t('signInRequired')}</p><a className="button" href="/login/">{t('signIn')}</a></section>; }
+
+function ProfilePage() {
+  const t = useTranslation(); const auth = useAuth(); const [values, setValues] = useState(null); const [error, setError] = useState(null); const [saved, setSaved] = useState(false);
+  useEffect(() => { if (auth.user) setValues({ first_name: auth.user.first_name, last_name: auth.user.last_name, display_name: auth.user.display_name, phone_number: auth.user.phone_number, is_mechanic: auth.user.is_mechanic }); }, [auth.user]);
+  if (auth.loading || !values) return <LoadingState label={t('loading')} />;
+  const submit = async (event) => { event.preventDefault(); setError(null); setSaved(false); try { await requestJson('/api/v1/me', { method: 'PATCH', body: JSON.stringify(values) }); await auth.reload(); setSaved(true); } catch (requestError) { setError(requestError.message); } };
+  return <section className="page-card"><h1>{t('profile')}</h1><form className="form-card" onSubmit={submit}>{error && <p role="alert">{error}</p>}{saved && <p role="status">{t('saved')}</p>}
+    {['first_name', 'last_name', 'display_name', 'phone_number'].map((field) => <label key={field}>{t(field)}<input value={values[field] || ''} onChange={(event) => setValues({ ...values, [field]: event.target.value })} /></label>)}
+    <label><input type="checkbox" checked={values.is_mechanic} onChange={(event) => setValues({ ...values, is_mechanic: event.target.checked })} /> {t('mechanic')}</label>
+    <button className="button" type="submit">{t('save')}</button></form></section>;
+}
+
+function OnboardingPage() {
+  const t = useTranslation(); const auth = useAuth(); const navigate = useNavigate(); const [values, setValues] = useState({ first_name: '', last_name: '', is_mechanic: false }); const [error, setError] = useState(null);
+  const submit = async (event) => { event.preventDefault(); try { await requestJson('/api/v1/me/onboarding', { method: 'POST', body: JSON.stringify(values) }); await auth.reload(); navigate('/'); } catch (requestError) { setError(requestError.message); } };
+  return <section className="page-card"><h1>{t('welcome')}</h1><form className="form-card" onSubmit={submit}>{error && <p role="alert">{error}</p>}<label>{t('firstName')}<input required value={values.first_name} onChange={(e) => setValues({ ...values, first_name: e.target.value })} /></label><label>{t('lastName')}<input value={values.last_name} onChange={(e) => setValues({ ...values, last_name: e.target.value })} /></label><label><input type="checkbox" checked={values.is_mechanic} onChange={(e) => setValues({ ...values, is_mechanic: e.target.checked })} /> {t('mechanic')}</label><button className="button" type="submit">{t('save')}</button></form></section>;
+}
+
+function FleetMembersPage() {
+  const t = useTranslation(); const { fleetId } = useParams(); const members = useApi(`/api/v1/fleets/${fleetId}/members`); const [error, setError] = useState(null);
+  if (members.loading) return <LoadingState label={t('loading')} />; if (members.error) return <ErrorState message={t('unavailable')} retry={members.reload} />;
+  const changeRole = async (member, role) => { try { await requestJson(`/api/v1/fleets/${fleetId}/members/${member.id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }); members.reload(); } catch (requestError) { setError(requestError.message); } };
+  return <section className="page-card"><h1>{t('members')}</h1>{error && <p role="alert">{error}</p>}<ul className="resource-list">{members.data.map((member) => <li key={member.id}><strong>{member.display_name || member.email}</strong><span>{member.email} <select value={member.role} onChange={(e) => changeRole(member, e.target.value)}><option value="viewer">{t('viewer')}</option><option value="mechanic">{t('mechanic')}</option><option value="admin">{t('admin')}</option></select></span></li>)}</ul></section>;
+}
 
 function useApi(path) {
   const [state, setState] = useState({ loading: true, data: null, error: null });
@@ -104,6 +139,7 @@ function DashboardPage() {
   if (auth.loading || fleets.loading) return <LoadingState label={t('loading')} />;
   if (auth.error || fleets.error) return <ErrorState message={t('unavailable')} retry={() => { auth.reload(); fleets.reload(); }} />;
   if (!auth.user) return null;
+  if (!auth.user.onboarding_completed) return <OnboardingPage />;
   return <section className="page-card"><p className="eyebrow">{t('dashboard')}</p><h1>{auth.user.display_name || auth.user.email}</h1>
     <div className="section-heading"><h2>{t('fleets')}</h2><button type="button" onClick={() => setEditing(true)}>{t('addFleet')}</button></div>
     {editing && <FleetForm onSaved={(fleet) => navigate(`/fleets/${fleet.id}`)} onCancel={() => setEditing(false)} />}
@@ -115,7 +151,7 @@ function FleetPage() {
   const t = useTranslation(); const { fleetId } = useParams(); const fleet = useApi(`/api/v1/fleets/${fleetId}`); const cars = useApi(`/api/v1/fleets/${fleetId}/cars`); const [editing, setEditing] = useState(false); const [adding, setAdding] = useState(false); const navigate = useNavigate();
   if (fleet.loading || cars.loading) return <LoadingState label={t('loading')} />;
   if (fleet.error || cars.error) return <ErrorState message={t('unavailable')} retry={() => { fleet.reload(); cars.reload(); }} />;
-  return <section className="page-card"><p className="eyebrow">{t('fleet')}</p><div className="section-heading"><h1>{fleet.data.name}</h1><button type="button" onClick={() => setEditing(true)}>{t('edit')}</button></div><p>{fleet.data.description}</p>
+  return <section className="page-card"><p className="eyebrow">{t('fleet')}</p><div className="section-heading"><h1>{fleet.data.name}</h1><div><button type="button" onClick={() => setEditing(true)}>{t('edit')}</button>{' '}<Link className="button" to={`/fleets/${fleetId}/members`}>{t('members')}</Link></div></div><p>{fleet.data.description}</p>
     {editing && <FleetForm fleet={fleet.data} onSaved={() => { setEditing(false); fleet.reload(); }} onCancel={() => setEditing(false)} />}
     <div className="section-heading"><h2>{t('cars')}</h2><button type="button" onClick={() => setAdding(true)}>{t('addCar')}</button></div>
     {adding && <CarForm fleetId={fleetId} onSaved={(car) => navigate(`/cars/${car.id}`)} onCancel={() => setAdding(false)} />}
@@ -194,5 +230,5 @@ function CarPage() {
 }
 
 function NotFoundPage() { const t = useTranslation(); return <section className="page-card"><h1>404</h1><p>{t('unavailable')}</p><Link className="button" to="/">{t('dashboard')}</Link></section>; }
-function App() { return <AuthProvider><Shell><Routes><Route path="/" element={<DashboardPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/fleets/:fleetId" element={<FleetPage />} /><Route path="/cars/:carId" element={<CarPage />} /><Route path="*" element={<NotFoundPage />} /></Routes></Shell></AuthProvider>; }
+function App() { return <AuthProvider><Shell><Routes><Route path="/" element={<DashboardPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/profile" element={<ProfilePage />} /><Route path="/onboarding" element={<OnboardingPage />} /><Route path="/fleets/:fleetId" element={<FleetPage />} /><Route path="/fleets/:fleetId/members" element={<FleetMembersPage />} /><Route path="/cars/:carId" element={<CarPage />} /><Route path="*" element={<NotFoundPage />} /></Routes></Shell></AuthProvider>; }
 createRoot(document.getElementById('root')).render(<React.StrictMode><BrowserRouter><App /></BrowserRouter></React.StrictMode>);

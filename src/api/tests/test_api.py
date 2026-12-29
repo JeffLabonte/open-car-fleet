@@ -1,13 +1,15 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.test import TransactionTestCase
+from django.utils import timezone
 from fastapi.testclient import TestClient
 
 from api.main import app
 from shop.auth import HankoAuthenticationError
 from shop.models.attachment import Attachment
 from shop.models.car import Car
-from shop.models.fleet import Fleet, FleetMembership
+from shop.models.fleet import Fleet, FleetInvitation, FleetMembership
 from shop.models.inspection import Inspection
 from shop.models.job import WorkJob
 from shop.models.user import ShopUser
@@ -103,6 +105,66 @@ class APITests(TransactionTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["username"], "api-user")
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_cookie_authenticated_writes_require_csrf(self, _validate):
+        response = self.api_client.patch(
+            "/api/v1/me",
+            cookies={"hanko_session_token": "valid-token"},
+            json={"display_name": "Unsafe"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "csrf_failed")
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_profile_update_and_onboarding_preserve_form_validation(self, _validate):
+        response = self.api_client.patch(
+            "/api/v1/me",
+            json={"display_name": "API Driver", "phone_number": "555-0100"},
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["display_name"], "API Driver")
+
+        self.user.onboarding_completed = False
+        self.user.save(update_fields=["onboarding_completed"])
+        response = self.api_client.post(
+            "/api/v1/me/onboarding",
+            json={"first_name": "Ada", "last_name": "Lovelace", "is_mechanic": True},
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["onboarding_completed"])
+        self.assertEqual(response.json()["first_name"], "Ada")
+
+    @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
+    def test_invitation_role_management_and_expiry(self, _validate):
+        invited = ShopUser.objects.create_user(
+            username="invited", email="invited@example.com", hanko_id="invited-hanko-id"
+        )
+        response = self.api_client.post(
+            f"/api/v1/fleets/{self.fleet.pk}/invitations",
+            json={"invited_email": invited.email, "role": "mechanic", "expires_in_days": 2},
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(response.status_code, 201)
+        invitation = FleetInvitation.objects.get(fleet=self.fleet, invited_email=invited.email)
+
+        response = self.api_client.get(
+            f"/api/v1/fleets/{self.fleet.pk}/members",
+            headers={"Authorization": "Bearer valid-token"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()[0]["role"], "owner")
+
+        invitation.expires_at = timezone.now() - timedelta(minutes=1)
+        invitation.save(update_fields=["expires_at"])
+        with patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "invited-hanko-id"}):
+            response = self.api_client.post(
+                f"/api/v1/fleet-invitations/{invitation.token}/accept",
+                headers={"Authorization": "Bearer invited-token"},
+            )
+        self.assertEqual(response.status_code, 410)
 
     @patch("api.auth.fetch_hanko_userinfo", return_value={"hanko_id": "api-hanko-id"})
     @patch("api.rate_limit.REQUESTS_PER_WINDOW", 0)

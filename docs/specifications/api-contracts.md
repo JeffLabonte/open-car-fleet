@@ -36,8 +36,22 @@ incremental and must preserve the Django behaviour until cutover.
 - `GET /health/live` is public and only reports process liveness.
 - `GET /health/ready` verifies database readiness and returns `503` on failure.
 - `GET /api/v1/me` requires a validated Hanko bearer token or session cookie.
+- `PATCH /api/v1/me` reuses the Django profile form; `POST /api/v1/me/onboarding`
+  reuses onboarding validation and preserves mechanic promotion semantics.
+- Unsafe requests authenticated by the Hanko session cookie require the
+  `csrftoken` cookie and matching `X-CSRFToken` header. Bearer-token requests
+  remain suitable for non-browser clients.
 - `GET /api/v1/fleets` returns only the authenticated user's fleets.
 - `GET /api/v1/fleets/{fleet_id}/cars` returns only cars in an accessible fleet.
+- Fleet members, invitations, invitation acceptance, and role updates are
+  exposed under `/api/v1/fleets/...`; role assignment uses
+  `FleetSharingPermissions`, and expired invitations return `410`.
+
+The React shell continues to enter through Django's `/login/` and Hanko
+callback, and logs out through Django's CSRF-protected `POST /logout/` route.
+This keeps session rotation, Hanko revalidation, safe redirects, and the
+legacy rollback surface in one authority while the API handles authenticated
+domain reads and writes.
 
 Protected requests use the shared Redis-backed Django rate-limit cache and fail
 closed when that protection is unavailable. CORS is disabled unless explicit

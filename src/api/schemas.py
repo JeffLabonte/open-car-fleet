@@ -22,6 +22,58 @@ class UserResponse(BaseModel):
     username: str
     email: str
     display_name: str
+    first_name: str
+    last_name: str
+    phone_number: str
+    is_mechanic: bool
+    onboarding_completed: bool
+
+
+class UserWrite(BaseModel):
+    first_name: str | None = None
+    last_name: str | None = None
+    username: str | None = None
+    email: str | None = None
+    phone_number: str | None = None
+    display_name: str | None = None
+    is_mechanic: bool | None = None
+
+
+class OnboardingWrite(BaseModel):
+    first_name: str = ""
+    last_name: str = ""
+    is_mechanic: bool = False
+
+
+class FleetMemberResponse(BaseModel):
+    id: int
+    username: str
+    display_name: str
+    email: str
+    role: str
+    is_mechanic: bool
+
+
+class InvitationResponse(BaseModel):
+    id: UUID
+    fleet_id: UUID
+    invited_email: str
+    role: str
+    status: str
+    message: str
+    expires_at: datetime | None
+    accept_url: str | None = None
+
+
+class InvitationWrite(BaseModel):
+    invited_email: str
+    role: str = "viewer"
+    message: str = ""
+    expires_in_days: int = Field(default=7, ge=1, le=30)
+
+
+class RoleWrite(BaseModel):
+    role: str
 
 
 class FleetResponse(BaseModel):

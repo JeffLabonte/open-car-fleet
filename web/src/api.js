@@ -6,12 +6,19 @@ export class ApiError extends Error {
   }
 }
 
+export function csrfTokenFromCookie(cookie = document.cookie) {
+  const value = cookie.split('; ').find((item) => item.startsWith('csrftoken='))?.split('=').slice(1).join('=');
+  return value ? decodeURIComponent(value) : '';
+}
+
 export async function requestJson(path, options = {}) {
+  const csrf = csrfTokenFromCookie();
   const response = await fetch(path, {
     credentials: 'include',
     headers: {
       Accept: 'application/json',
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(csrf ? { 'X-CSRFToken': csrf } : {}),
       ...options.headers,
     },
     ...options,
