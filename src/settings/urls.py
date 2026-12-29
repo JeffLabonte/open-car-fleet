@@ -20,8 +20,14 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.i18n import set_language
 
+from shop.views.health import liveness, metrics, readiness
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("health/live/", liveness, name="health-live"),
+    path("health/ready/", readiness, name="health-ready"),
+    path("metrics", metrics, name="metrics"),
+    path("metrics/", metrics),
     path("", include("shop.urls")),
     path("i18n/setlang/", set_language, name="set_language"),
 ]

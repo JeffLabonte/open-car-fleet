@@ -56,6 +56,7 @@ from shop.views.fleet import (
     fleet_update,
     index,
 )
+from shop.views.health import liveness, metrics, readiness
 from shop.views.inspection import (
     inspection_autosave,
     inspection_cars_for_fleet,
@@ -129,10 +130,13 @@ __all__ = [
     "known_shop_proof_create",
     "known_shop_proof_update",
     "login_view",
+    "liveness",
+    "metrics",
     "logout_view",
     "part_create",
     "part_update",
     "profile_view",
+    "readiness",
     "purge_stale_staged_attachments",
     "report_create",
     "report_update",

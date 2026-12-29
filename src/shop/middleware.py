@@ -22,6 +22,10 @@ PUBLIC_PATHS = {
     "/theme/",
     "/auth/hanko/callback/",
     "/set-test-session/",
+    "/health/live/",
+    "/health/ready/",
+    "/metrics",
+    "/metrics/",
 }
 
 PUBLIC_PREFIXES = ("/static/",)
