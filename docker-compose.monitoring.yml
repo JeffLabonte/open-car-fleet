@@ -41,6 +41,40 @@ services:
     networks:
       - monitoring-network
 
+  node-exporter:
+    image: docker.io/prom/node-exporter:v1.9.1
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/textfile_collector
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+      - /var/lib/node_exporter/textfile_collector:/textfile_collector:ro
+    networks:
+      - monitoring-network
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    privileged: true
+    devices:
+      - /dev/kmsg:/dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    networks:
+      - monitoring-network
+
+  redis-exporter:
+    image: docker.io/oliver006/redis_exporter:v1.76.0
+    environment:
+      REDIS_ADDR: redis://cache:6379
+    networks:
+      - open-car-fleet-network
+      - monitoring-network
+
   prometheus:
     image: docker.io/prom/prometheus:v3.5.0
     command:
