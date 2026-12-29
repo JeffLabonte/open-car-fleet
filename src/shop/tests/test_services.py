@@ -28,8 +28,8 @@ class ApplicationServiceTests(TestCase):
     def test_authorization_query_is_user_scoped(self):
         car = Car.objects.create(fleet=self.fleet, make="Ford", model="Focus")
 
-        self.assertQuerysetEqual(cars_for_user(self.owner), [car], transform=lambda item: item)
-        self.assertQuerysetEqual(
+        self.assertQuerySetEqual(cars_for_user(self.owner), [car], transform=lambda item: item)
+        self.assertQuerySetEqual(
             cars_for_user(ShopUser.objects.create_user(username="other")), [], transform=lambda item: item
         )
 
