@@ -258,3 +258,21 @@ make check-migrations
 ```
 
 Fails when model changes are missing migrations. Data migrations that query `ContentType` must use `get_or_create` (not `get`): content type rows are only created by `post_migrate` after all migrations run, so `get` crashes on fresh databases.
+
+## CI coverage
+
+The test workflow keeps the migration and deployment boundaries visible in CI:
+
+- Python tests cover Django, FastAPI/OpenAPI contracts, uploads, localization,
+  authorization, worker retries/idempotency, and dependency outage responses.
+- JavaScript checks run linting, React-shell behavior tests, and the production
+  Vite build.
+- Firefox E2E tests cover protected-page redirects, responsive accessibility,
+  fleet sharing, inspections, and unified attachments.
+- `make validate-deployment` validates both development and production Compose
+  manifests without starting services. Production monitoring remains private
+  and Tailscale-only; CI does not weaken those deployment settings.
+
+The API contract anchor and ADR are documented in
+[API contracts](specifications/api-contracts.md) and
+[ADR 0001](adr/0001-react-fastapi-worker-modularization.md).

@@ -1,4 +1,4 @@
-.PHONY: install install-prereqs install-hooks db-up db-wait db-stop db-reset db-snapshot migrate run compose-config compose-up compose-down compose-logs web-build test test-serial test-profile test-fast test-bdd test-coverage test-e2e js-check check-migrations translations check-tailscale ansible-ping ansible-deploy deploy backup backup-media backup-database lint lint-fix format format-check
+.PHONY: install install-prereqs install-hooks db-up db-wait db-stop db-reset db-snapshot migrate run compose-config validate-deployment compose-up compose-down compose-logs web-build test test-serial test-profile test-fast test-bdd test-coverage test-e2e js-check check-migrations translations check-tailscale ansible-ping ansible-deploy deploy backup backup-media backup-database lint lint-fix format format-check
 
 POETRY ?= poetry
 PYTHON ?= $(POETRY) run python
@@ -108,6 +108,23 @@ run: install migrate
 
 compose-config:
 	docker compose config
+
+validate-deployment:
+	@set -eu; \
+	created=''; \
+	cleanup() { for file in $$created; do rm -f "$$file"; done; }; \
+	trap cleanup EXIT INT TERM; \
+	if [ ! -f src/.env ]; then cp src/.env.template src/.env; created="src/.env"; fi; \
+	if [ ! -f src/.env.database ]; then \
+		grep '^POSTGRES_' src/.env > src/.env.database; \
+		created="$$created src/.env.database"; \
+	fi; \
+	if [ ! -f src/.env.monitoring ]; then \
+		grep -E '^(GRAFANA_ADMIN_PASSWORD|GRAFANA_ROOT_URL)=' src/.env > src/.env.monitoring; \
+		created="$$created src/.env.monitoring"; \
+	fi; \
+	docker compose config --quiet; \
+	docker compose -f docker-compose.prod.yml config --quiet
 
 compose-up:
 	docker compose up --build -d
