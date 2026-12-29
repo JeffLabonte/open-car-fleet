@@ -1,0 +1,31 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [{"expr": "sum by (provider, feature, outcome) (rate(open_car_fleet_external_calls_total[5m]))", "legendFormat": "{{provider}} / {{feature}} / {{outcome}}", "refId": "A"}],
+      "title": "External call rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le, provider, feature) (rate(open_car_fleet_external_call_duration_seconds_bucket[30m])))", "legendFormat": "{{provider}} / {{feature}}", "refId": "A"}],
+      "title": "External call duration p95",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["open-car-fleet", "finops", "privacy-safe"],
+  "templating": {"list": []},
+  "time": {"from": "now-7d", "to": "now"},
+  "title": "Open Car Fleet - FinOps",
+  "uid": "open-car-fleet-finops",
+  "version": 1
+}

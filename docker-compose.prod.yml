@@ -7,6 +7,11 @@ services:
       - postgres_data:/var/lib/postgresql
     networks:
       - open-car-fleet-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-open_garage_user} -d ${POSTGRES_DB:-open_garage}']
       interval: 3s
@@ -24,6 +29,11 @@ services:
       retries: 20
     networks:
       - open-car-fleet-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     volumes:
       - cache_data:/data
 
@@ -57,6 +67,11 @@ services:
       - /dev/log:/dev/log
     networks:
       - open-car-fleet-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
 
 volumes:
   postgres_data:

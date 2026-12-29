@@ -44,6 +44,7 @@ nav:
       - Management commands: management-commands.md
   - Operations:
       - Deployment: deployment.md
+      - FinOps, incidents, and capacity: operations/finops-incidents-capacity.md
   - Security:
       - Secrets management: security/secrets-management.md
       - Audit logging: security/audit-logging.md
