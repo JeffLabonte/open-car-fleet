@@ -139,6 +139,99 @@ class TestDeploymentHardening(TestCase):
         text = script.read_text()
         self.assertNotIn("StrictHostKeyChecking=no", text)
 
+    def test_check_tailscale_fails_when_inventory_is_missing(self):
+        script = REPO_ROOT / "scripts" / "check-tailscale.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            env = os.environ.copy()
+            env["ANSIBLE_INVENTORY"] = str(Path(tmp) / "missing.yml")
+            result = subprocess.run(
+                ["bash", str(script)],
+                cwd=str(REPO_ROOT),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("inventory not found", result.stderr)
+        self.assertIn("scripts/setup-ansible-inventory.sh", result.stderr)
+
+    def test_check_tailscale_fails_when_production_group_is_empty(self):
+        script = REPO_ROOT / "scripts" / "check-tailscale.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            inventory = tmp_path / "inventory.yml"
+            inventory.write_text("all: {}")
+            bin_dir = tmp_path / "bin"
+            bin_dir.mkdir()
+            ansible_inventory = bin_dir / "ansible-inventory"
+            ansible_inventory.write_text(
+                '#!/bin/sh\nprintf \'%s\\n\' \'{"all":{"children":["production"]},"production":{"hosts":[]}}\'\n'
+            )
+            ansible_inventory.chmod(0o755)
+            env = os.environ.copy()
+            env["ANSIBLE_INVENTORY"] = str(inventory)
+            env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+            result = subprocess.run(
+                ["bash", str(script)],
+                cwd=str(REPO_ROOT),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no hosts found in the production inventory group", result.stderr)
+
+    def test_check_tailscale_checks_configured_production_hosts(self):
+        script = REPO_ROOT / "scripts" / "check-tailscale.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            inventory = tmp_path / "inventory.yml"
+            inventory.write_text("test inventory")
+            bin_dir = tmp_path / "bin"
+            bin_dir.mkdir()
+            commands = {
+                "ansible-inventory": (
+                    "printf '%s\\n' "
+                    '\'{"production":{"hosts":["test-production"]},'
+                    '"staging":{"hosts":["test-staging"]}}\'\n'
+                ),
+                "tailscale": ('printf \'%s\\n\' \'{"BackendState":"Running","Self":{"DNSName":"local.ts.net"}}\'\n'),
+                "ssh": "exit 0\n",
+            }
+            for name, command in commands.items():
+                executable = bin_dir / name
+                executable.write_text(f"#!/bin/sh\n{command}")
+                executable.chmod(0o755)
+
+            env = os.environ.copy()
+            env["ANSIBLE_INVENTORY"] = str(inventory)
+            env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+            env["USER"] = "test-user"
+            result = subprocess.run(
+                ["bash", str(script)],
+                cwd=str(REPO_ROOT),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Inventory hosts: test-production", result.stdout)
+        self.assertNotIn("test-staging", result.stdout)
+        self.assertIn("Tailscale pre-flight check passed", result.stdout)
+
+    def test_playbook_validates_production_hosts_before_deploying(self):
+        playbook = (REPO_ROOT / "ansible" / "playbook.yml").read_text()
+        self.assertLess(
+            playbook.index("- name: Validate production inventory"),
+            playbook.index("- name: Deploy Open Car Fleet"),
+        )
+        self.assertIn("hosts: localhost", playbook)
+        self.assertIn("groups.get('production', []) | length > 0", playbook)
+        self.assertIn("No hosts found in the production inventory group", playbook)
+
     def test_docker_compose_db_uses_dedicated_database_env_file(self):
         compose = REPO_ROOT / "docker-compose.prod.yml"
         self.assertTrue(compose.exists())
@@ -242,6 +335,15 @@ class TestDeploymentHardening(TestCase):
         self.assertNotIn("'--exclude=media/'", text)
         self.assertIn("'--exclude=/static/'", text)
         self.assertIn("'--exclude=/media/'", text)
+
+    def test_app_directory_is_writable_by_deploy_user_and_rsync_skips_local_ownership(self):
+        tasks = (REPO_ROOT / "ansible" / "roles" / "app" / "tasks" / "main.yml").read_text()
+        app_directory = tasks.split("- name: Ensure application directory exists", 1)[1].split(
+            "- name: Ensure release archive directory exists", 1
+        )[0]
+        self.assertIn('owner: "{{ ansible_user }}"', app_directory)
+        self.assertIn("'--no-owner'", tasks)
+        self.assertIn("'--no-group'", tasks)
 
     def test_env_role_derives_database_env_from_deployed_env(self):
         env_role = REPO_ROOT / "ansible" / "roles" / "env" / "tasks" / "main.yml"

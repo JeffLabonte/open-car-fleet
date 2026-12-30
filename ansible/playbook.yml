@@ -1,4 +1,17 @@
 ---
+- name: Validate production inventory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require hosts in production inventory
+      ansible.builtin.assert:
+        that:
+          - groups.get('production', []) | length > 0
+        fail_msg: >-
+          No hosts found in the production inventory group. Configure
+          ansible/inventory.yml with scripts/setup-ansible-inventory.sh.
+
 - name: Deploy Open Car Fleet
   hosts: production
   become: yes

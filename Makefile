@@ -43,7 +43,7 @@ install-hooks:
 	install -m 755 scripts/pre-push "$$(git rev-parse --git-path hooks/pre-push)"
 
 check-tailscale:
-	bash scripts/check-tailscale.sh
+	ANSIBLE_INVENTORY="$(ANSIBLE_INVENTORY)" bash scripts/check-tailscale.sh
 
 ansible-ping: check-tailscale
 	$(ANSIBLE) production -i $(ANSIBLE_INVENTORY) -m ping
