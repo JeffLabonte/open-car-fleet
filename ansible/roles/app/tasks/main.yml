@@ -3,6 +3,7 @@
   ansible.builtin.file:
     path: "{{ app_dir }}"
     state: directory
+    owner: "{{ ansible_user }}"
     mode: '0750'
 
 - name: Ensure release archive directory exists
@@ -82,5 +83,7 @@
       - '--exclude=/.vscode/'
       - '--exclude=/.idea/'
       - '--exclude=/.DS_Store'
+      - '--no-owner'
+      - '--no-group'
   delegate_to: localhost
   become: false

@@ -336,6 +336,15 @@ class TestDeploymentHardening(TestCase):
         self.assertIn("'--exclude=/static/'", text)
         self.assertIn("'--exclude=/media/'", text)
 
+    def test_app_directory_is_writable_by_deploy_user_and_rsync_skips_local_ownership(self):
+        tasks = (REPO_ROOT / "ansible" / "roles" / "app" / "tasks" / "main.yml").read_text()
+        app_directory = tasks.split("- name: Ensure application directory exists", 1)[1].split(
+            "- name: Ensure release archive directory exists", 1
+        )[0]
+        self.assertIn('owner: "{{ ansible_user }}"', app_directory)
+        self.assertIn("'--no-owner'", tasks)
+        self.assertIn("'--no-group'", tasks)
+
     def test_env_role_derives_database_env_from_deployed_env(self):
         env_role = REPO_ROOT / "ansible" / "roles" / "env" / "tasks" / "main.yml"
         self.assertTrue(env_role.exists())
