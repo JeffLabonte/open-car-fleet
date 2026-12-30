@@ -42,6 +42,12 @@ all:
           env_file: ./src/.env.production
 ```
 
+The deployment preflight requires this file to contain at least one host in the
+`production` group. `make check-tailscale` and `make ansible-deploy` fail before
+connecting if the inventory is missing or has no production hosts. Direct
+`ansible-playbook ansible/playbook.yml` runs also validate the production group
+and fail instead of reporting a successful skipped deployment.
+
 > **SSH host-key verification:** Tailscale authenticates network membership, but it is not a substitute for SSH host-key verification. Ensure the deployment host's key is present in your `~/.ssh/known_hosts`, use an SSH CA, or pin fingerprints in the inventory. Do not disable `StrictHostKeyChecking`.
 
 ## 3. Prepare environment values
